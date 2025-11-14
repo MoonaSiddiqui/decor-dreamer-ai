@@ -27,7 +27,8 @@ const Results = () => {
   const [loading, setLoading] = useState(true);
   const [project, setProject] = useState<any>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [imageUrl, setImageUrl] = useState<string>("");
+  const [beforeImageUrl, setBeforeImageUrl] = useState<string>("");
+  const [afterImageUrl, setAfterImageUrl] = useState<string>("");
 
   useEffect(() => {
     const fetchResults = async () => {
@@ -42,16 +43,28 @@ const Results = () => {
         if (projectError) throw projectError;
         setProject(projectData);
 
-        // Fetch image
-        const { data: imageData } = await supabase
+        // Fetch before image
+        const { data: beforeImage } = await supabase
           .from("project_images")
           .select("*")
           .eq("project_id", id)
           .eq("image_type", "before")
           .single();
 
-        if (imageData) {
-          setImageUrl(imageData.image_url);
+        if (beforeImage) {
+          setBeforeImageUrl(beforeImage.image_url);
+        }
+
+        // Fetch after image
+        const { data: afterImage } = await supabase
+          .from("project_images")
+          .select("*")
+          .eq("project_id", id)
+          .eq("image_type", "after")
+          .single();
+
+        if (afterImage) {
+          setAfterImageUrl(afterImage.image_url);
         }
 
         // Fetch analysis
@@ -110,11 +123,32 @@ const Results = () => {
             <p className="text-muted-foreground text-lg capitalize">{project?.room_type?.replace("-", " ")}</p>
           </div>
 
-          {/* Room Image */}
-          {imageUrl && (
-            <Card className="overflow-hidden">
-              <img src={imageUrl} alt="Room" className="w-full h-auto max-h-96 object-cover" />
-            </Card>
+          {/* Before & After Images */}
+          {(beforeImageUrl || afterImageUrl) && (
+            <div className="grid md:grid-cols-2 gap-6">
+              {beforeImageUrl && (
+                <Card className="overflow-hidden">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Before</CardTitle>
+                    <CardDescription>Original room</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <img src={beforeImageUrl} alt="Before" className="w-full h-auto object-cover" />
+                  </CardContent>
+                </Card>
+              )}
+              {afterImageUrl && (
+                <Card className="overflow-hidden">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">After (AI Redesign)</CardTitle>
+                    <CardDescription>AI-generated improvement</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <img src={afterImageUrl} alt="After" className="w-full h-auto object-cover" />
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           )}
 
           {/* Analysis Results */}
