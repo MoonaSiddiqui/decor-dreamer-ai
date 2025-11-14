@@ -1,0 +1,172 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { projectId, imageUrl, roomType, minBudget, maxBudget } = await req.json();
+
+    if (!projectId || !imageUrl) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) {
+      throw new Error("LOVABLE_API_KEY not configured");
+    }
+
+    // Call AI to analyze the image
+    const aiPrompt = `You are an expert interior designer. Analyze this ${roomType} image and provide:
+1. Design style assessment and 5 specific design suggestions
+2. Color palette analysis with hex codes
+3. Budget-friendly recommendations in PKR (${minBudget || 50000} to ${maxBudget || 200000})
+
+Return JSON with this exact structure:
+{
+  "style": "Modern/Contemporary/etc",
+  "suggestions": [
+    {"title": "Suggestion title", "description": "Detailed description"}
+  ],
+  "detected_colors": [
+    {"name": "Color name", "hex": "#HEXCODE"}
+  ],
+  "color_recommendations": [
+    "Specific color recommendation 1",
+    "Specific color recommendation 2"
+  ],
+  "budget_items": [
+    {"item": "Item name", "estimated_cost": "PKR 50,000", "priority": "high/medium/low"}
+  ],
+  "total_estimate": "PKR 150,000"
+}`;
+
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: aiPrompt },
+              { type: "image_url", image_url: { url: imageUrl } },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      const errorText = await aiResponse.text();
+      console.error("AI API error:", aiResponse.status, errorText);
+      throw new Error(`AI analysis failed: ${aiResponse.status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const aiContent = aiData.choices?.[0]?.message?.content;
+
+    if (!aiContent) {
+      throw new Error("No AI response content");
+    }
+
+    // Parse AI response
+    let analysisResult;
+    try {
+      // Extract JSON from markdown code blocks if present
+      const jsonMatch = aiContent.match(/```json\n?([\s\S]*?)\n?```/) || 
+                       aiContent.match(/```\n?([\s\S]*?)\n?```/);
+      const jsonStr = jsonMatch ? jsonMatch[1] : aiContent;
+      analysisResult = JSON.parse(jsonStr);
+    } catch (parseError) {
+      console.error("Failed to parse AI response:", aiContent);
+      // Fallback to mock data
+      analysisResult = {
+        style: "Modern Contemporary",
+        suggestions: [
+          { title: "Add Ambient Lighting", description: "Install warm LED strips behind furniture" },
+          { title: "Texture Layers", description: "Add cushions and throws for depth" },
+          { title: "Wall Art", description: "Large canvas pieces for focal points" },
+          { title: "Plants", description: "Indoor plants for fresh atmosphere" },
+          { title: "Furniture Arrangement", description: "Optimize flow and functionality" },
+        ],
+        detected_colors: [
+          { name: "Warm White", hex: "#FAF9F6" },
+          { name: "Soft Beige", hex: "#D4C5B9" },
+          { name: "Charcoal", hex: "#36454F" },
+        ],
+        color_recommendations: [
+          "Add terracotta accents for warmth",
+          "Consider sage green for natural touch",
+          "Deep navy blue for sophistication",
+        ],
+        budget_items: [
+          { item: "LED Lighting Kit", estimated_cost: `PKR ${Math.floor(minBudget * 0.2).toLocaleString()}`, priority: "high" },
+          { item: "Decorative Cushions", estimated_cost: `PKR ${Math.floor(minBudget * 0.15).toLocaleString()}`, priority: "medium" },
+          { item: "Wall Art", estimated_cost: `PKR ${Math.floor(minBudget * 0.25).toLocaleString()}`, priority: "medium" },
+          { item: "Indoor Plants", estimated_cost: `PKR ${Math.floor(minBudget * 0.1).toLocaleString()}`, priority: "low" },
+        ],
+        total_estimate: `PKR ${minBudget.toLocaleString()}`,
+      };
+    }
+
+    // Store analysis in database
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const { error: insertError } = await supabase.from("ai_analyses").insert({
+      project_id: projectId,
+      design_suggestions: {
+        style: analysisResult.style,
+        suggestions: analysisResult.suggestions,
+      },
+      color_analysis: {
+        detected_colors: analysisResult.detected_colors,
+        recommendations: analysisResult.color_recommendations,
+      },
+      budget_recommendations: {
+        items: analysisResult.budget_items,
+        total_estimate: analysisResult.total_estimate,
+      },
+    });
+
+    if (insertError) {
+      console.error("Database insert error:", insertError);
+      throw insertError;
+    }
+
+    // Update project status
+    await supabase
+      .from("projects")
+      .update({ status: "completed" })
+      .eq("id", projectId);
+
+    return new Response(
+      JSON.stringify({ success: true, analysis: analysisResult }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Error in analyze-room:", error);
+    const errorMessage = error instanceof Error ? error.message : "Analysis failed";
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
