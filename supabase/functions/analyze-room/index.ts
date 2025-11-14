@@ -27,6 +27,11 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY not configured");
     }
 
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
     // Call AI to analyze the image
     const aiPrompt = `You are an expert interior designer. Analyze this ${roomType} image and provide:
 1. Design style assessment and 5 specific design suggestions
@@ -85,6 +90,74 @@ Return JSON with this exact structure:
       throw new Error("No AI response content");
     }
 
+    // Generate redesigned "after" image
+    let afterImageUrl = null;
+    try {
+      const imageGenResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash-image",
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: `Transform this ${roomType} with modern interior design improvements. Keep the room layout but enhance it with: better lighting, modern furniture, improved color palette, stylish decor, and professional interior design elements. Make it look luxurious and well-designed.`,
+                },
+                {
+                  type: "image_url",
+                  image_url: { url: imageUrl },
+                },
+              ],
+            },
+          ],
+          modalities: ["image", "text"],
+        }),
+      });
+
+      if (imageGenResponse.ok) {
+        const imageGenData = await imageGenResponse.json();
+        const generatedImageBase64 = imageGenData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+
+        if (generatedImageBase64) {
+          // Upload generated image to storage
+          const base64Data = generatedImageBase64.replace(/^data:image\/\w+;base64,/, "");
+          const buffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+          
+          const afterFileName = `${projectId}/after-${Date.now()}.png`;
+          const { error: uploadError } = await supabaseClient.storage
+            .from("room-images")
+            .upload(afterFileName, buffer, {
+              contentType: "image/png",
+              upsert: true,
+            });
+
+          if (!uploadError) {
+            const { data: urlData } = supabaseClient.storage
+              .from("room-images")
+              .getPublicUrl(afterFileName);
+            
+            afterImageUrl = urlData.publicUrl;
+
+            // Store after image reference
+            await supabaseClient.from("project_images").insert({
+              project_id: projectId,
+              image_url: afterImageUrl,
+              image_type: "after",
+            });
+          }
+        }
+      }
+    } catch (imageError) {
+      console.error("Image generation error:", imageError);
+      // Continue without after image
+    }
+
     // Parse AI response
     let analysisResult;
     try {
@@ -126,11 +199,7 @@ Return JSON with this exact structure:
     }
 
     // Store analysis in database
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const { error: insertError } = await supabase.from("ai_analyses").insert({
+    const { error: insertError } = await supabaseClient.from("ai_analyses").insert({
       project_id: projectId,
       design_suggestions: {
         style: analysisResult.style,
@@ -152,7 +221,7 @@ Return JSON with this exact structure:
     }
 
     // Update project status
-    await supabase
+    await supabaseClient
       .from("projects")
       .update({ status: "completed" })
       .eq("id", projectId);

@@ -43,10 +43,8 @@ const Auth = () => {
 
       if (error) throw error;
 
-      toast.success("Account created! Please log in.");
-      setEmail("");
-      setPassword("");
-      setFullName("");
+      toast.success("Welcome! Your account has been created.");
+      navigate("/dashboard");
     } catch (error: any) {
       toast.error(error.message || "Error creating account");
     } finally {
