@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { projectId, imageUrl, roomType, culturalStyle, minBudget, maxBudget } = await req.json();
+    const { projectId, imageUrl, imageUrls, roomType, culturalStyle, minBudget, maxBudget } = await req.json();
 
     if (!projectId || !imageUrl) {
       return new Response(
@@ -21,6 +21,8 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    const allImageUrls = imageUrls || [imageUrl];
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
@@ -159,7 +161,20 @@ Return JSON with this exact structure:
               content: [
                 {
                   type: "text",
-                  text: `Transform this ${roomType} with modern interior design improvements. Keep the room layout but enhance it with: better lighting, modern furniture, improved color palette, stylish decor, and professional interior design elements. Make it look luxurious and well-designed.`,
+                  text: `Transform this ${roomType} with ${selectedCulturalStyle} interior design improvements. 
+                  
+CRITICAL: Maintain the EXACT room dimensions, layout, and spatial constraints visible in the original image.
+- Keep the same room size and proportions
+- Maintain existing architectural elements (windows, doors, ceiling height)
+- Preserve the floor area and wall dimensions
+- Keep furniture placement realistic for the available space
+
+Apply improvements:
+- Better lighting suitable for the space
+- Culturally appropriate furniture scaled correctly to the room
+- Improved color palette with ${selectedCulturalStyle} elements
+- Stylish decor that fits the room dimensions
+- Professional interior design that respects the actual space available`,
                 },
                 {
                   type: "image_url",
