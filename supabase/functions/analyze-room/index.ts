@@ -36,7 +36,14 @@ serve(async (req) => {
     const aiPrompt = `You are an expert interior designer. Analyze this ${roomType} image and provide:
 1. Design style assessment and 5 specific design suggestions
 2. Color palette analysis with hex codes
-3. Budget-friendly recommendations in PKR (${minBudget || 50000} to ${maxBudget || 200000})
+3. Comprehensive budget breakdown in PKR
+
+CRITICAL BUDGET REQUIREMENTS:
+- TOTAL BUDGET: ${minBudget || 50000} to ${maxBudget || 200000} PKR
+- The sum of ALL items MUST stay within this TOTAL budget range
+- Include ALL major items: furniture (sofas, tables, chairs), AC/cooling, lighting (lamps, fixtures), wall decor (paintings, art), textiles (curtains, cushions, rugs), and accessories
+- Distribute the total budget across all items proportionally
+- Each item cost should be realistic for Pakistan market
 
 Return JSON with this exact structure:
 {
@@ -52,9 +59,9 @@ Return JSON with this exact structure:
     "Specific color recommendation 2"
   ],
   "budget_items": [
-    {"item": "Item name", "estimated_cost": "PKR 50,000", "priority": "high/medium/low"}
+    {"item": "Item name (e.g., 2-seater sofa, LED ceiling lamp, wall painting)", "estimated_cost": "PKR X,XXX", "priority": "high/medium/low"}
   ],
-  "total_estimate": "PKR 150,000"
+  "total_estimate": "PKR X,XXX (must be within ${minBudget}-${maxBudget} range)"
 }`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -169,6 +176,7 @@ Return JSON with this exact structure:
     } catch (parseError) {
       console.error("Failed to parse AI response:", aiContent);
       // Fallback to mock data
+      const totalBudget = maxBudget || minBudget || 100000;
       analysisResult = {
         style: "Modern Contemporary",
         suggestions: [
@@ -189,12 +197,15 @@ Return JSON with this exact structure:
           "Deep navy blue for sophistication",
         ],
         budget_items: [
-          { item: "LED Lighting Kit", estimated_cost: `PKR ${Math.floor(minBudget * 0.2).toLocaleString()}`, priority: "high" },
-          { item: "Decorative Cushions", estimated_cost: `PKR ${Math.floor(minBudget * 0.15).toLocaleString()}`, priority: "medium" },
-          { item: "Wall Art", estimated_cost: `PKR ${Math.floor(minBudget * 0.25).toLocaleString()}`, priority: "medium" },
-          { item: "Indoor Plants", estimated_cost: `PKR ${Math.floor(minBudget * 0.1).toLocaleString()}`, priority: "low" },
+          { item: "3-Seater Sofa", estimated_cost: `PKR ${Math.floor(totalBudget * 0.35).toLocaleString()}`, priority: "high" },
+          { item: "Coffee Table", estimated_cost: `PKR ${Math.floor(totalBudget * 0.15).toLocaleString()}`, priority: "high" },
+          { item: "LED Ceiling Light", estimated_cost: `PKR ${Math.floor(totalBudget * 0.12).toLocaleString()}`, priority: "high" },
+          { item: "Wall Paintings (Set of 3)", estimated_cost: `PKR ${Math.floor(totalBudget * 0.15).toLocaleString()}`, priority: "medium" },
+          { item: "Decorative Cushions & Throw", estimated_cost: `PKR ${Math.floor(totalBudget * 0.08).toLocaleString()}`, priority: "medium" },
+          { item: "Table Lamp", estimated_cost: `PKR ${Math.floor(totalBudget * 0.08).toLocaleString()}`, priority: "medium" },
+          { item: "Indoor Plants with Pots", estimated_cost: `PKR ${Math.floor(totalBudget * 0.07).toLocaleString()}`, priority: "low" },
         ],
-        total_estimate: `PKR ${minBudget.toLocaleString()}`,
+        total_estimate: `PKR ${totalBudget.toLocaleString()}`,
       };
     }
 
