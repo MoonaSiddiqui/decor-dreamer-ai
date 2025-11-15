@@ -42,7 +42,7 @@ const Results = () => {
   const [loading, setLoading] = useState(true);
   const [project, setProject] = useState<any>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [beforeImageUrl, setBeforeImageUrl] = useState<string>("");
+  const [beforeImageUrls, setBeforeImageUrls] = useState<string[]>([]);
   const [afterImageUrl, setAfterImageUrl] = useState<string>("");
 
   useEffect(() => {
@@ -58,16 +58,15 @@ const Results = () => {
         if (projectError) throw projectError;
         setProject(projectData);
 
-        // Fetch before image
-        const { data: beforeImage } = await supabase
+        // Fetch before images (all)
+        const { data: beforeImages } = await supabase
           .from("project_images")
           .select("*")
           .eq("project_id", id)
-          .eq("image_type", "before")
-          .single();
+          .eq("image_type", "before");
 
-        if (beforeImage) {
-          setBeforeImageUrl(beforeImage.image_url);
+        if (beforeImages && beforeImages.length > 0) {
+          setBeforeImageUrls(beforeImages.map(img => img.image_url));
         }
 
         // Fetch after image
@@ -141,16 +140,18 @@ const Results = () => {
           </div>
 
           {/* Before & After Images */}
-          {(beforeImageUrl || afterImageUrl) && (
+          {(beforeImageUrls.length > 0 || afterImageUrl) && (
             <div className="grid md:grid-cols-2 gap-6">
-              {beforeImageUrl && (
+              {beforeImageUrls.length > 0 && (
                 <Card className="overflow-hidden">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Before</CardTitle>
-                    <CardDescription>Original room</CardDescription>
+                    <CardTitle className="text-lg">Before ({beforeImageUrls.length})</CardTitle>
+                    <CardDescription>Original room photos</CardDescription>
                   </CardHeader>
-                  <CardContent className="p-0">
-                    <img src={beforeImageUrl} alt="Before" className="w-full h-auto object-cover" />
+                  <CardContent className="p-4 space-y-4">
+                    {beforeImageUrls.map((url, index) => (
+                      <img key={index} src={url} alt={`Before ${index + 1}`} className="w-full h-auto object-cover rounded-lg" />
+                    ))}
                   </CardContent>
                 </Card>
               )}

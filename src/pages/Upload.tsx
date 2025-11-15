@@ -19,8 +19,8 @@ const Upload = () => {
   const [culturalStyle, setCulturalStyle] = useState("pakistani_modern");
   const [minBudget, setMinBudget] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -36,22 +36,32 @@ const Upload = () => {
   }, [navigate]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error("File size must be less than 10MB");
-        return;
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      const validFiles = files.filter(file => {
+        if (file.size > 10 * 1024 * 1024) {
+          toast.error(`${file.name} is too large. Max size is 10MB`);
+          return false;
+        }
+        return true;
+      });
+      
+      if (validFiles.length > 5) {
+        toast.error("Maximum 5 images allowed");
+        setSelectedFiles(validFiles.slice(0, 5));
+        setPreviewUrls(validFiles.slice(0, 5).map(f => URL.createObjectURL(f)));
+      } else {
+        setSelectedFiles(validFiles);
+        setPreviewUrls(validFiles.map(f => URL.createObjectURL(f)));
       }
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!user || !selectedFile) {
-      toast.error("Please select an image");
+    if (!user || selectedFiles.length === 0) {
+      toast.error("Please select at least one image");
       return;
     }
 
@@ -73,35 +83,43 @@ const Upload = () => {
 
       if (projectError) throw projectError;
 
-      // Upload image
-      const fileExt = selectedFile.name.split(".").pop();
-      const filePath = `${user.id}/${project.id}.${fileExt}`;
+      // Upload all images
+      const uploadedUrls: string[] = [];
+      
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const file = selectedFiles[i];
+        const fileExt = file.name.split(".").pop();
+        const filePath = `${user.id}/${project.id}-${i}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from("room-images")
-        .upload(filePath, selectedFile);
+        const { error: uploadError } = await supabase.storage
+          .from("room-images")
+          .upload(filePath, file);
 
-      if (uploadError) throw uploadError;
+        if (uploadError) throw uploadError;
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from("room-images")
-        .getPublicUrl(filePath);
+        // Get public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from("room-images")
+          .getPublicUrl(filePath);
 
-      // Save image reference
-      await supabase.from("project_images").insert({
-        project_id: project.id,
-        image_url: publicUrl,
-        image_type: "before",
-      });
+        uploadedUrls.push(publicUrl);
 
-      // Call AI analysis edge function
+        // Save image reference
+        await supabase.from("project_images").insert({
+          project_id: project.id,
+          image_url: publicUrl,
+          image_type: "before",
+        });
+      }
+
+      // Call AI analysis edge function with first image (primary view)
       const { data: analysisData, error: analysisError } = await supabase.functions.invoke(
         "analyze-room",
         {
           body: {
             projectId: project.id,
-            imageUrl: publicUrl,
+            imageUrl: uploadedUrls[0], // Primary image for analysis
+            imageUrls: uploadedUrls, // All images for context
             roomType,
             culturalStyle,
             minBudget: parseInt(minBudget) || 0,
@@ -217,24 +235,29 @@ const Upload = () => {
               </div>
 
               <div className="space-y-4">
-                <Label htmlFor="image">Room Photo</Label>
+                <Label htmlFor="image">Room Photos (up to 5)</Label>
                 <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
-                  {previewUrl ? (
+                  {previewUrls.length > 0 ? (
                     <div className="space-y-4">
-                      <img
-                        src={previewUrl}
-                        alt="Preview"
-                        className="max-h-64 mx-auto rounded-lg shadow-md"
-                      />
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {previewUrls.map((url, index) => (
+                          <img
+                            key={index}
+                            src={url}
+                            alt={`Preview ${index + 1}`}
+                            className="h-32 w-full object-cover rounded-lg shadow-md"
+                          />
+                        ))}
+                      </div>
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => {
-                          setSelectedFile(null);
-                          setPreviewUrl(null);
+                          setSelectedFiles([]);
+                          setPreviewUrls([]);
                         }}
                       >
-                        Change Image
+                        Change Images
                       </Button>
                     </div>
                   ) : (
@@ -246,11 +269,12 @@ const Upload = () => {
                         </Label>
                         {" or drag and drop"}
                       </div>
-                      <p className="text-xs text-muted-foreground">PNG, JPG, WEBP up to 10MB</p>
+                      <p className="text-xs text-muted-foreground">PNG, JPG, WEBP up to 10MB each (max 5 images)</p>
                       <Input
                         id="image"
                         type="file"
                         accept="image/*"
+                        multiple
                         onChange={handleFileChange}
                         className="hidden"
                         required
@@ -264,7 +288,7 @@ const Upload = () => {
                 type="submit"
                 className="w-full"
                 size="lg"
-                disabled={loading || !selectedFile}
+                disabled={loading || selectedFiles.length === 0}
               >
                 {loading ? (
                   <>
