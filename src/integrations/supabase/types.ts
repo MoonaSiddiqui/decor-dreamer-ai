@@ -20,24 +20,30 @@ export type Database = {
           color_analysis: Json | null
           created_at: string
           design_suggestions: Json | null
+          heat_map_analysis: Json | null
           id: string
           project_id: string
+          shopping_recommendations: Json | null
         }
         Insert: {
           budget_recommendations?: Json | null
           color_analysis?: Json | null
           created_at?: string
           design_suggestions?: Json | null
+          heat_map_analysis?: Json | null
           id?: string
           project_id: string
+          shopping_recommendations?: Json | null
         }
         Update: {
           budget_recommendations?: Json | null
           color_analysis?: Json | null
           created_at?: string
           design_suggestions?: Json | null
+          heat_map_analysis?: Json | null
           id?: string
           project_id?: string
+          shopping_recommendations?: Json | null
         }
         Relationships: [
           {
@@ -105,6 +111,7 @@ export type Database = {
       projects: {
         Row: {
           created_at: string
+          cultural_style: string | null
           id: string
           name: string
           room_type: string
@@ -114,6 +121,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          cultural_style?: string | null
           id?: string
           name: string
           room_type: string
@@ -123,6 +131,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          cultural_style?: string | null
           id?: string
           name?: string
           room_type?: string

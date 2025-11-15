@@ -16,8 +16,23 @@ interface Analysis {
     recommendations: string[];
   };
   budget_recommendations: {
-    items: Array<{ item: string; estimated_cost: string; priority: string }>;
+    items: Array<{ 
+      item: string; 
+      estimated_cost: string; 
+      priority: string;
+      where_to_buy?: string[];
+      search_terms?: string;
+    }>;
     total_estimate: string;
+  };
+  heat_map_analysis?: Array<{
+    issue: string;
+    category: string;
+    urgency: string;
+    location: string;
+  }>;
+  shopping_recommendations?: {
+    items: Array<any>;
   };
 }
 
@@ -79,6 +94,8 @@ const Results = () => {
             design_suggestions: analysisData.design_suggestions as any,
             color_analysis: analysisData.color_analysis as any,
             budget_recommendations: analysisData.budget_recommendations as any,
+            heat_map_analysis: analysisData.heat_map_analysis as any,
+            shopping_recommendations: analysisData.shopping_recommendations as any,
           });
         }
       } catch (error: any) {
@@ -154,6 +171,56 @@ const Results = () => {
           {/* Analysis Results */}
           {analysis ? (
             <div className="grid md:grid-cols-2 gap-6">
+              {/* Room Heat Map */}
+              {analysis.heat_map_analysis && analysis.heat_map_analysis.length > 0 && (
+                <Card className="md:col-span-2 border-2 border-destructive/20">
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-destructive/10 rounded-lg flex items-center justify-center">
+                        <span className="text-2xl">🎯</span>
+                      </div>
+                      <div>
+                        <CardTitle>Room Heat Map Analysis</CardTitle>
+                        <CardDescription>Problem areas identified in your room</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-3">
+                      {analysis.heat_map_analysis.map((issue, index) => {
+                        const urgencyColors = {
+                          high: "bg-red-100 border-red-300 text-red-800 dark:bg-red-950 dark:border-red-800 dark:text-red-200",
+                          medium: "bg-yellow-100 border-yellow-300 text-yellow-800 dark:bg-yellow-950 dark:border-yellow-800 dark:text-yellow-200",
+                          low: "bg-green-100 border-green-300 text-green-800 dark:bg-green-950 dark:border-green-800 dark:text-green-200"
+                        };
+                        const urgencyIcons = {
+                          high: "🟥",
+                          medium: "🟨",
+                          low: "🟩"
+                        };
+                        return (
+                          <div key={index} className={`p-4 rounded-lg border-2 ${urgencyColors[issue.urgency as keyof typeof urgencyColors]}`}>
+                            <div className="flex items-start gap-3">
+                              <span className="text-2xl">{urgencyIcons[issue.urgency as keyof typeof urgencyIcons]}</span>
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="font-semibold capitalize">{issue.category.replace(/_/g, ' ')}</span>
+                                  <span className="text-xs px-2 py-0.5 rounded-full bg-background/50">
+                                    {issue.urgency.toUpperCase()}
+                                  </span>
+                                </div>
+                                <p className="text-sm mb-1">{issue.issue}</p>
+                                <p className="text-xs opacity-75">📍 {issue.location}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Design Suggestions */}
               <Card className="md:col-span-2">
                 <CardHeader>
@@ -215,38 +282,61 @@ const Results = () => {
                 </CardContent>
               </Card>
 
-              {/* Budget Recommendations */}
-              <Card>
+              {/* Budget Recommendations with Shopping */}
+              <Card className="md:col-span-2">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center">
+                    <div className="w-10 h-10 bg-secondary/20 rounded-lg flex items-center justify-center">
                       <Banknote className="w-5 h-5 text-secondary-foreground" />
                     </div>
-                    <CardTitle>Budget Plan</CardTitle>
+                    <div>
+                      <CardTitle>Budget Plan & Shopping Guide</CardTitle>
+                      <CardDescription>
+                        Total: {analysis.budget_recommendations?.total_estimate || "N/A"}
+                      </CardDescription>
+                    </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    {analysis.budget_recommendations?.items?.map((item, index) => (
-                      <div key={index} className="flex justify-between items-center py-2 border-b border-border last:border-0">
-                        <div>
-                          <p className="font-medium text-foreground">{item.item}</p>
-                          <p className="text-xs text-muted-foreground capitalize">Priority: {item.priority}</p>
+                <CardContent>
+                  <div className="space-y-3">
+                    {analysis.budget_recommendations?.items?.map((item, index) => {
+                      const priorityColors = {
+                        high: "border-red-200 dark:border-red-900",
+                        medium: "border-yellow-200 dark:border-yellow-900",
+                        low: "border-green-200 dark:border-green-900"
+                      };
+                      return (
+                        <div key={index} className={`p-4 border-l-4 rounded-r-lg bg-card/50 ${priorityColors[item.priority as keyof typeof priorityColors]}`}>
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h4 className="font-semibold text-foreground">{item.item}</h4>
+                              <p className="text-lg font-bold text-primary">{item.estimated_cost}</p>
+                            </div>
+                            <span className="px-2 py-1 text-xs rounded-full bg-background/80 capitalize">
+                              {item.priority} Priority
+                            </span>
+                          </div>
+                          {item.where_to_buy && item.where_to_buy.length > 0 && (
+                            <div className="mt-2 pt-2 border-t border-border/50">
+                              <p className="text-xs text-muted-foreground mb-1">🛒 Where to buy:</p>
+                              <div className="flex flex-wrap gap-1">
+                                {item.where_to_buy.map((store, idx) => (
+                                  <span key={idx} className="text-xs px-2 py-0.5 rounded-md bg-accent/20 text-accent-foreground">
+                                    {store}
+                                  </span>
+                                ))}
+                              </div>
+                              {item.search_terms && (
+                                <p className="text-xs text-muted-foreground mt-2">
+                                  🔍 Search: "{item.search_terms}"
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <span className="text-sm font-semibold text-primary">{item.estimated_cost}</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                  {analysis.budget_recommendations?.total_estimate && (
-                    <div className="pt-4 border-t border-border">
-                      <div className="flex justify-between items-center">
-                        <span className="font-semibold text-foreground">Total Estimate</span>
-                        <span className="text-lg font-bold text-primary">
-                          {analysis.budget_recommendations.total_estimate}
-                        </span>
-                      </div>
-                    </div>
-                  )}
                 </CardContent>
               </Card>
             </div>

@@ -16,6 +16,7 @@ const Upload = () => {
   const [loading, setLoading] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [roomType, setRoomType] = useState("");
+  const [culturalStyle, setCulturalStyle] = useState("pakistani_modern");
   const [minBudget, setMinBudget] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -64,6 +65,7 @@ const Upload = () => {
           user_id: user.id,
           name: projectName,
           room_type: roomType,
+          cultural_style: culturalStyle,
           status: "processing",
         })
         .select()
@@ -101,6 +103,7 @@ const Upload = () => {
             projectId: project.id,
             imageUrl: publicUrl,
             roomType,
+            culturalStyle,
             minBudget: parseInt(minBudget) || 0,
             maxBudget: parseInt(maxBudget) || 0,
           },
@@ -155,22 +158,40 @@ const Upload = () => {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="roomType">Room Type</Label>
-                <Select value={roomType} onValueChange={setRoomType} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select room type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="living-room">Living Room</SelectItem>
-                    <SelectItem value="bedroom">Bedroom</SelectItem>
-                    <SelectItem value="kitchen">Kitchen</SelectItem>
-                    <SelectItem value="lounge">Lounge</SelectItem>
-                    <SelectItem value="office">Office</SelectItem>
-                    <SelectItem value="dining-room">Dining Room</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="roomType">Room Type</Label>
+              <Select value={roomType} onValueChange={setRoomType} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select room type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="living-room">Living Room</SelectItem>
+                  <SelectItem value="bedroom">Bedroom</SelectItem>
+                  <SelectItem value="kitchen">Kitchen</SelectItem>
+                  <SelectItem value="lounge">Lounge</SelectItem>
+                  <SelectItem value="office">Office</SelectItem>
+                  <SelectItem value="dining-room">Dining Room</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="culturalStyle">Cultural Design Style</Label>
+              <Select value={culturalStyle} onValueChange={setCulturalStyle} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select cultural style" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pakistani_modern">🏙️ Pakistani Modern</SelectItem>
+                  <SelectItem value="traditional_sindhi">🎨 Traditional Sindhi</SelectItem>
+                  <SelectItem value="mughal_islamic">🕌 Mughal/Indo-Islamic</SelectItem>
+                  <SelectItem value="minimalist_pakistani">✨ Minimalist Pakistani</SelectItem>
+                  <SelectItem value="desi_luxury">💎 Desi Luxury</SelectItem>
+                  <SelectItem value="punjabi_heritage">🌾 Punjabi Heritage</SelectItem>
+                  <SelectItem value="balochi_textile">🧵 Balochi Textile</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
