@@ -47,30 +47,104 @@ serve(async (req) => {
 
     const selectedCulturalStyle = culturalStyles[culturalStyle as keyof typeof culturalStyles] || culturalStyles.pakistani_modern;
 
-    // Call AI to analyze the image
-    const aiPrompt = `You are an expert interior designer specializing in Pakistani aesthetics. Analyze this ${roomType} image and provide:
-1. Design style assessment with ${selectedCulturalStyle} influence and 5 specific culturally-relevant design suggestions
-2. Color palette analysis with hex codes (considering Pakistani color preferences and climate)
-3. Comprehensive budget breakdown in PKR with shopping recommendations
-4. Room heat map analysis identifying problem areas
+    // DesignEstimator AI Analysis
+    const aiPrompt = `You are DesignEstimator, an AI interior-design and cost-estimation expert for Pakistan.
 
-CULTURAL DESIGN REQUIREMENTS:
-- Apply ${selectedCulturalStyle} aesthetic throughout suggestions
-- Use local decor patterns (e.g., ajrak, truck-art colors, jharokha elements, phulkari motifs)
-- Recommend climate-friendly fabrics suitable for Pakistan's weather
-- Consider local craftsmanship and materials
-- Incorporate Pakistani color psychology and preferences
+INPUTS PROVIDED:
+- Room type: ${roomType}
+- Cultural style: ${selectedCulturalStyle}
+- Budget range: ${minBudget || 50000} to ${maxBudget || 200000} PKR
+- Location: Pakistan
+- Currency: PKR
 
-CRITICAL BUDGET REQUIREMENTS:
-- TOTAL BUDGET: ${minBudget || 50000} to ${maxBudget || 200000} PKR
-- The sum of ALL items MUST stay within this TOTAL budget range
-- Include ALL major items: furniture (sofas, tables, chairs), AC/cooling, lighting (lamps, fixtures), wall decor (paintings, art), textiles (curtains, cushions, rugs), and accessories
-- Distribute the total budget across all items proportionally
-- Each item cost should be realistic for Pakistan market
-- For each budget item, suggest WHERE to buy it (Daraz, Interwood, Habitt, Lucky Furnishers, Urban Galleria, local markets)
+REQUIRED PIPELINE - Follow ALL steps:
+
+1. IMAGE ANALYSIS
+- Detect ALL existing furniture, fixtures, materials, lighting, flooring, wall colors
+- Estimate room dimensions using visible reference objects (door ≈ 0.9m, standard chair ≈ 0.5m)
+- Output detected items with confidence scores (0-1)
+
+2. GENERATE COMPLETE BILL OF MATERIALS (BOM)
+For EACH recommended item provide:
+- Name (specific, e.g., "3-seater fabric sofa")
+- Quantity
+- Dimensions/size (e.g., "200cm x 90cm x 80cm")
+- Material & finish (e.g., "fabric upholstery, wooden legs")
+- Category: furniture/lighting/decor/paint/flooring/hardware/textiles/electrical
+- Waste factor (%) where applicable (e.g., paint: 10%, tiles: 15%)
+- Installation task required (if any)
+- Priority: must-have/recommended/optional
+- Unit price in PKR (use local market benchmarks)
+
+3. COST ESTIMATION (use Pakistani market prices)
+Price sources: Daraz, Interwood, Habitt, Lucky Furnishers, HomeCentre, local markets
+For EACH item:
+- Unit price (PKR)
+- Quantity
+- Subtotal
+- Estimated shipping (if applicable)
+- Taxes/VAT (if applicable)
+- Confidence score (0-1)
+- Price assumptions if uncertain
+
+4. LABOR & INSTALLATION COSTS
+Estimate based on Pakistani market rates:
+- Painting: PKR 40-60 per sq ft
+- Electrical installation: PKR 500-1500 per point
+- Furniture assembly: PKR 500-2000 per item
+- Curtain installation: PKR 300-800 per window
+- Flooring installation: PKR 50-150 per sq ft
+Label estimates clearly if rates are assumed.
+
+5. OTHER COSTS
+- Tools & supplies: nails, screws, adhesive, tape, paint rollers, brushes (itemized)
+- Finishing materials
+- Waste/extra materials (based on waste factor)
+- 10% contingency
+
+6. TOTALS & BREAKDOWN
+- Per-item cost
+- Per-category summary (furniture total, lighting total, etc.)
+- Room grand total
+- Budget fit analysis
+
+7. THREE DESIGN OPTIONS (CRITICAL)
+Provide complete plans for:
+
+a) BASIC (lowest cost, ~60-70% of max budget)
+   - Essential items only
+   - Budget materials
+   - DIY-friendly
+   - List all items with prices
+
+b) RECOMMENDED (balanced, ~80-90% of max budget)
+   - ${selectedCulturalStyle} aesthetic
+   - Quality materials
+   - Professional installation
+   - Best value for money
+   - List all items with prices
+
+c) PREMIUM (highest quality, full budget)
+   - Premium materials
+   - Designer pieces
+   - Full professional service
+   - Luxury ${selectedCulturalStyle} style
+   - List all items with prices
+
+8. CONFIDENCE & ASSUMPTIONS
+For each major cost category:
+- Confidence score (0-1)
+- List assumptions made
+- Recommendations to improve accuracy
+
+CULTURAL REQUIREMENTS:
+- Apply ${selectedCulturalStyle} aesthetic: ${culturalStyles[culturalStyle as keyof typeof culturalStyles]}
+- Use local decor patterns (ajrak, truck-art, jharokha, phulkari)
+- Climate-friendly fabrics for Pakistan's weather
+- Local craftsmanship and materials
+- Pakistani color psychology
 
 HEAT MAP ANALYSIS:
-Identify and categorize problem areas in the room:
 - Visual clutter zones (urgency: high/medium/low)
 - Outdated items (urgency: high/medium/low)
 - Mismatched colors (urgency: high/medium/low)
@@ -78,37 +152,136 @@ Identify and categorize problem areas in the room:
 - Unused space (urgency: high/medium/low)
 - Over-furnished areas (urgency: high/medium/low)
 
-Return JSON with this exact structure:
+Return JSON with this EXACT structure:
 {
-  "style": "Style name with cultural influence",
-  "suggestions": [
-    {"title": "Suggestion title", "description": "Detailed culturally-relevant description"}
-  ],
-  "detected_colors": [
-    {"name": "Color name", "hex": "#HEXCODE"}
-  ],
-  "color_recommendations": [
-    "Specific color recommendation 1",
-    "Specific color recommendation 2"
-  ],
-  "budget_items": [
+  "meta": {
+    "room_type": "${roomType}",
+    "style": "${selectedCulturalStyle}",
+    "estimated_dimensions": "e.g., 12ft x 15ft",
+    "estimated_area_sqft": 180,
+    "analysis_date": "ISO date",
+    "currency": "PKR"
+  },
+  "detected_items": [
     {
-      "item": "Item name (e.g., 2-seater sofa, LED ceiling lamp, wall painting)", 
-      "estimated_cost": "PKR X,XXX", 
-      "priority": "high/medium/low",
-      "where_to_buy": ["Store name 1", "Store name 2"],
-      "search_terms": "search terms for finding this item online"
+      "name": "item name",
+      "category": "furniture/lighting/etc",
+      "condition": "good/fair/poor",
+      "confidence": 0.95,
+      "notes": "any relevant details"
     }
   ],
-  "total_estimate": "PKR X,XXX (must be within ${minBudget}-${maxBudget} range)",
+  "bom": [
+    {
+      "id": "item_001",
+      "name": "Specific item name",
+      "quantity": 1,
+      "dimensions": "LxWxH or size",
+      "material": "material description",
+      "finish": "finish description",
+      "category": "furniture/lighting/decor/paint/flooring/hardware/textiles/electrical",
+      "waste_factor_percent": 10,
+      "installation_task": "task description or null",
+      "priority": "must-have/recommended/optional",
+      "unit_price_pkr": 0,
+      "subtotal_pkr": 0,
+      "shipping_pkr": 0,
+      "tax_pkr": 0,
+      "total_pkr": 0,
+      "confidence": 0.85,
+      "assumptions": ["list any assumptions"],
+      "where_to_buy": ["Store 1", "Store 2"],
+      "search_terms": "search keywords"
+    }
+  ],
+  "cost_breakdown": {
+    "categories": {
+      "furniture": 0,
+      "lighting": 0,
+      "decor": 0,
+      "paint": 0,
+      "flooring": 0,
+      "textiles": 0,
+      "hardware": 0,
+      "electrical": 0
+    },
+    "labor": {
+      "painting_sqft": 0,
+      "painting_rate_pkr": 50,
+      "painting_total_pkr": 0,
+      "electrical_points": 0,
+      "electrical_rate_pkr": 1000,
+      "electrical_total_pkr": 0,
+      "furniture_assembly_items": 0,
+      "furniture_assembly_total_pkr": 0,
+      "other_labor_pkr": 0,
+      "labor_subtotal_pkr": 0
+    },
+    "other_costs": {
+      "tools_supplies_pkr": 0,
+      "waste_materials_pkr": 0,
+      "contingency_percent": 10,
+      "contingency_pkr": 0,
+      "other_subtotal_pkr": 0
+    },
+    "materials_total_pkr": 0,
+    "labor_total_pkr": 0,
+    "other_total_pkr": 0,
+    "grand_total_pkr": 0,
+    "cost_per_sqft_pkr": 0
+  },
+  "plans": {
+    "basic": {
+      "name": "Basic Plan",
+      "description": "Essential items, budget-friendly",
+      "target_budget_percent": 65,
+      "items": ["item IDs from BOM"],
+      "total_materials_pkr": 0,
+      "total_labor_pkr": 0,
+      "total_other_pkr": 0,
+      "grand_total_pkr": 0,
+      "highlights": ["key feature 1", "key feature 2"]
+    },
+    "recommended": {
+      "name": "Recommended Plan",
+      "description": "Balanced quality and cost with ${selectedCulturalStyle} style",
+      "target_budget_percent": 85,
+      "items": ["item IDs from BOM"],
+      "total_materials_pkr": 0,
+      "total_labor_pkr": 0,
+      "total_other_pkr": 0,
+      "grand_total_pkr": 0,
+      "highlights": ["key feature 1", "key feature 2"]
+    },
+    "premium": {
+      "name": "Premium Plan",
+      "description": "Luxury ${selectedCulturalStyle} design with premium materials",
+      "target_budget_percent": 100,
+      "items": ["item IDs from BOM"],
+      "total_materials_pkr": 0,
+      "total_labor_pkr": 0,
+      "total_other_pkr": 0,
+      "grand_total_pkr": 0,
+      "highlights": ["key feature 1", "key feature 2"]
+    }
+  },
   "heat_map": [
     {
       "issue": "Problem description",
       "category": "visual_clutter|outdated_items|mismatched_colors|poor_lighting|unused_space|over_furnished",
       "urgency": "high|medium|low",
-      "location": "Specific area in the room"
+      "location": "Specific area",
+      "estimated_cost_to_fix_pkr": 0
     }
-  ]
+  ],
+  "assumptions": [
+    "List all major assumptions made in pricing and estimation"
+  ],
+  "summary": "1-2 paragraph overview of the room analysis and recommendations",
+  "color_palette": {
+    "detected_colors": [{"name": "Color name", "hex": "#HEX"}],
+    "recommended_colors": [{"name": "Color name", "hex": "#HEX", "purpose": "walls/accents/etc"}]
+  }
 }`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -235,58 +408,28 @@ Apply improvements:
       analysisResult = JSON.parse(jsonStr);
     } catch (parseError) {
       console.error("Failed to parse AI response:", aiContent);
-      // Fallback to mock data
-      const totalBudget = maxBudget || minBudget || 100000;
-      analysisResult = {
-        style: "Modern Contemporary",
-        suggestions: [
-          { title: "Add Ambient Lighting", description: "Install warm LED strips behind furniture" },
-          { title: "Texture Layers", description: "Add cushions and throws for depth" },
-          { title: "Wall Art", description: "Large canvas pieces for focal points" },
-          { title: "Plants", description: "Indoor plants for fresh atmosphere" },
-          { title: "Furniture Arrangement", description: "Optimize flow and functionality" },
-        ],
-        detected_colors: [
-          { name: "Warm White", hex: "#FAF9F6" },
-          { name: "Soft Beige", hex: "#D4C5B9" },
-          { name: "Charcoal", hex: "#36454F" },
-        ],
-        color_recommendations: [
-          "Add terracotta accents for warmth",
-          "Consider sage green for natural touch",
-          "Deep navy blue for sophistication",
-        ],
-        budget_items: [
-          { item: "3-Seater Sofa", estimated_cost: `PKR ${Math.floor(totalBudget * 0.35).toLocaleString()}`, priority: "high" },
-          { item: "Coffee Table", estimated_cost: `PKR ${Math.floor(totalBudget * 0.15).toLocaleString()}`, priority: "high" },
-          { item: "LED Ceiling Light", estimated_cost: `PKR ${Math.floor(totalBudget * 0.12).toLocaleString()}`, priority: "high" },
-          { item: "Wall Paintings (Set of 3)", estimated_cost: `PKR ${Math.floor(totalBudget * 0.15).toLocaleString()}`, priority: "medium" },
-          { item: "Decorative Cushions & Throw", estimated_cost: `PKR ${Math.floor(totalBudget * 0.08).toLocaleString()}`, priority: "medium" },
-          { item: "Table Lamp", estimated_cost: `PKR ${Math.floor(totalBudget * 0.08).toLocaleString()}`, priority: "medium" },
-          { item: "Indoor Plants with Pots", estimated_cost: `PKR ${Math.floor(totalBudget * 0.07).toLocaleString()}`, priority: "low" },
-        ],
-        total_estimate: `PKR ${totalBudget.toLocaleString()}`,
-      };
+      throw new Error("Failed to parse AI analysis. Please try again.");
     }
 
-    // Store analysis in database
+    // Store comprehensive analysis in database
     const { error: insertError } = await supabaseClient.from("ai_analyses").insert({
       project_id: projectId,
       design_suggestions: {
-        style: analysisResult.style,
-        suggestions: analysisResult.suggestions,
+        meta: analysisResult.meta,
+        detected_items: analysisResult.detected_items,
+        summary: analysisResult.summary,
+        plans: analysisResult.plans,
+        assumptions: analysisResult.assumptions,
       },
-      color_analysis: {
-        detected_colors: analysisResult.detected_colors,
-        recommendations: analysisResult.color_recommendations,
-      },
+      color_analysis: analysisResult.color_palette,
       budget_recommendations: {
-        items: analysisResult.budget_items,
-        total_estimate: analysisResult.total_estimate,
+        bom: analysisResult.bom,
+        cost_breakdown: analysisResult.cost_breakdown,
+        plans: analysisResult.plans,
       },
       heat_map_analysis: analysisResult.heat_map || [],
       shopping_recommendations: {
-        items: analysisResult.budget_items || [],
+        bom: analysisResult.bom || [],
       },
     });
 
