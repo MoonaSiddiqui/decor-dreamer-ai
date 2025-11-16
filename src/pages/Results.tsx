@@ -3,37 +3,52 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, ArrowLeft, Palette, Lightbulb, Banknote } from "lucide-react";
+import { ArrowLeft, Download, Share2, AlertCircle } from "lucide-react";
+import { BOMTable } from "@/components/results/BOMTable";
+import { DesignPlans } from "@/components/results/DesignPlans";
+import { CostBreakdown } from "@/components/results/CostBreakdown";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 interface Analysis {
   design_suggestions: {
-    style: string;
-    suggestions: Array<{ title: string; description: string }>;
+    meta?: {
+      room_type: string;
+      style: string;
+      estimated_dimensions?: string;
+      estimated_area_sqft?: number;
+    };
+    detected_items?: Array<{
+      name: string;
+      category: string;
+      condition: string;
+      confidence: number;
+    }>;
+    summary?: string;
+    plans?: {
+      basic: any;
+      recommended: any;
+      premium: any;
+    };
+    assumptions?: string[];
   };
   color_analysis: {
     detected_colors: Array<{ name: string; hex: string }>;
-    recommendations: string[];
+    recommended_colors?: Array<{ name: string; hex: string; purpose: string }>;
   };
   budget_recommendations: {
-    items: Array<{ 
-      item: string; 
-      estimated_cost: string; 
-      priority: string;
-      where_to_buy?: string[];
-      search_terms?: string;
-    }>;
-    total_estimate: string;
+    bom?: Array<any>;
+    cost_breakdown?: any;
+    plans?: any;
   };
   heat_map_analysis?: Array<{
     issue: string;
     category: string;
     urgency: string;
     location: string;
+    estimated_cost_to_fix_pkr?: number;
   }>;
-  shopping_recommendations?: {
-    items: Array<any>;
-  };
 }
 
 const Results = () => {
