@@ -17,6 +17,18 @@ const Upload = () => {
   const [projectName, setProjectName] = useState("");
   const [roomType, setRoomType] = useState("");
   const [culturalStyle, setCulturalStyle] = useState("pakistani_modern");
+  const [customStyle, setCustomStyle] = useState("");
+  const [isCustomStyle, setIsCustomStyle] = useState(false);
+
+  const designStyles = [
+    { value: "pakistani_modern", label: "🏙️ Pakistani Modern" },
+    { value: "traditional_sindhi", label: "🎨 Traditional Sindhi" },
+    { value: "mughal_islamic", label: "🕌 Mughal/Indo-Islamic" },
+    { value: "minimalist_pakistani", label: "✨ Minimalist Pakistani" },
+    { value: "desi_luxury", label: "💎 Desi Luxury" },
+    { value: "punjabi_heritage", label: "🌾 Punjabi Heritage" },
+    { value: "balochi_textile", label: "🧵 Balochi Textile" },
+  ];
   const [minBudget, setMinBudget] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -69,13 +81,15 @@ const Upload = () => {
 
     try {
       // Create project
+      const finalStyle = isCustomStyle && customStyle ? customStyle : culturalStyle;
+      
       const { data: project, error: projectError } = await supabase
         .from("projects")
         .insert({
           user_id: user.id,
           name: projectName,
           room_type: roomType,
-          cultural_style: culturalStyle,
+          cultural_style: finalStyle,
           status: "processing",
         })
         .select()
@@ -121,7 +135,7 @@ const Upload = () => {
             imageUrl: uploadedUrls[0], // Primary image for analysis
             imageUrls: uploadedUrls, // All images for context
             roomType,
-            culturalStyle,
+            culturalStyle: finalStyle,
             minBudget: parseInt(minBudget) || 0,
             maxBudget: parseInt(maxBudget) || 0,
           },
@@ -193,22 +207,48 @@ const Upload = () => {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="culturalStyle">Cultural Design Style</Label>
-              <Select value={culturalStyle} onValueChange={setCulturalStyle} required>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select cultural style" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pakistani_modern">🏙️ Pakistani Modern</SelectItem>
-                  <SelectItem value="traditional_sindhi">🎨 Traditional Sindhi</SelectItem>
-                  <SelectItem value="mughal_islamic">🕌 Mughal/Indo-Islamic</SelectItem>
-                  <SelectItem value="minimalist_pakistani">✨ Minimalist Pakistani</SelectItem>
-                  <SelectItem value="desi_luxury">💎 Desi Luxury</SelectItem>
-                  <SelectItem value="punjabi_heritage">🌾 Punjabi Heritage</SelectItem>
-                  <SelectItem value="balochi_textile">🧵 Balochi Textile</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="space-y-3">
+              <Label>Design Style</Label>
+              <div className="flex flex-wrap gap-2">
+                {designStyles.map((style) => (
+                  <Button
+                    key={style.value}
+                    type="button"
+                    variant={!isCustomStyle && culturalStyle === style.value ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      setCulturalStyle(style.value);
+                      setIsCustomStyle(false);
+                    }}
+                    className="h-auto py-2 px-4"
+                  >
+                    {style.label}
+                  </Button>
+                ))}
+              </div>
+              
+              <div className="space-y-2 mt-4">
+                <Label htmlFor="customStyle">Or Enter Your Own Style</Label>
+                <Input
+                  id="customStyle"
+                  type="text"
+                  placeholder="e.g., Contemporary Bohemian, Industrial Chic..."
+                  value={customStyle}
+                  onChange={(e) => {
+                    setCustomStyle(e.target.value);
+                    if (e.target.value) {
+                      setIsCustomStyle(true);
+                    } else {
+                      setIsCustomStyle(false);
+                    }
+                  }}
+                />
+                {isCustomStyle && customStyle && (
+                  <p className="text-sm text-muted-foreground">
+                    Using custom style: <span className="font-semibold">{customStyle}</span>
+                  </p>
+                )}
+              </div>
             </div>
 
               <div className="grid grid-cols-2 gap-4">
