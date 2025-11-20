@@ -19,6 +19,7 @@ const Upload = () => {
   const [culturalStyle, setCulturalStyle] = useState("pakistani_modern");
   const [customStyle, setCustomStyle] = useState("");
   const [isCustomStyle, setIsCustomStyle] = useState(false);
+  const [roomSize, setRoomSize] = useState("");
 
   const designStyles = [
     { value: "pakistani_modern", label: "🏙️ Pakistani Modern" },
@@ -136,6 +137,7 @@ const Upload = () => {
             imageUrls: uploadedUrls, // All images for context
             roomType,
             culturalStyle: finalStyle,
+            roomSize,
             minBudget: parseInt(minBudget) || 0,
             maxBudget: parseInt(maxBudget) || 0,
           },
@@ -197,14 +199,50 @@ const Upload = () => {
                   <SelectValue placeholder="Select room type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="living-room">Living Room</SelectItem>
-                  <SelectItem value="bedroom">Bedroom</SelectItem>
-                  <SelectItem value="kitchen">Kitchen</SelectItem>
-                  <SelectItem value="lounge">Lounge</SelectItem>
-                  <SelectItem value="office">Office</SelectItem>
-                  <SelectItem value="dining-room">Dining Room</SelectItem>
+                  <SelectItem value="living_room">🛋️ Living Room</SelectItem>
+                  <SelectItem value="bedroom">🛏️ Bedroom</SelectItem>
+                  <SelectItem value="kitchen">🍳 Kitchen</SelectItem>
+                  <SelectItem value="bathroom">🚿 Bathroom</SelectItem>
+                  <SelectItem value="dining_room">🍽️ Dining Room</SelectItem>
+                  <SelectItem value="office">💼 Office</SelectItem>
+                  <SelectItem value="commercial">🏢 Commercial Space</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-3">
+              <Label>Room Size</Label>
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant={roomSize === "small" ? "default" : "outline"}
+                  onClick={() => setRoomSize("small")}
+                  className="flex-1"
+                >
+                  Small (≤100 sq ft)
+                </Button>
+                <Button
+                  type="button"
+                  variant={roomSize === "medium" ? "default" : "outline"}
+                  onClick={() => setRoomSize("medium")}
+                  className="flex-1"
+                >
+                  Medium (100-200 sq ft)
+                </Button>
+                <Button
+                  type="button"
+                  variant={roomSize === "large" ? "default" : "outline"}
+                  onClick={() => setRoomSize("large")}
+                  className="flex-1"
+                >
+                  Large (&gt;200 sq ft)
+                </Button>
+              </div>
+              {!roomSize && (
+                <p className="text-sm text-muted-foreground">
+                  Please select room size for accurate design recommendations
+                </p>
+              )}
             </div>
 
             <div className="space-y-3">
