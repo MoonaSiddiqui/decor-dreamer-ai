@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { projectId, imageUrl, imageUrls, roomType, culturalStyle, minBudget, maxBudget } = await req.json();
+    const { projectId, imageUrl, imageUrls, roomType, culturalStyle, roomSize, minBudget, maxBudget } = await req.json();
 
     if (!projectId || !imageUrl) {
       return new Response(
@@ -52,16 +52,21 @@ serve(async (req) => {
 
 INPUTS PROVIDED:
 - Room type: ${roomType}
+- Room size: ${roomSize || "estimated from images"}
 - Cultural style: ${selectedCulturalStyle}
 - Budget range: ${minBudget || 50000} to ${maxBudget || 200000} PKR
 - Location: Pakistan
 - Currency: PKR
+
+CRITICAL: Design for the ${roomSize || "detected"} room size. Recommend appropriately-scaled furniture and layouts.
 
 REQUIRED PIPELINE - Follow ALL steps:
 
 1. IMAGE ANALYSIS
 - Detect ALL existing furniture, fixtures, materials, lighting, flooring, wall colors
 - Estimate room dimensions using visible reference objects (door ≈ 0.9m, standard chair ≈ 0.5m)
+- Verify room size matches user input (${roomSize || "not specified - estimate it"})
+- Identify problem areas (damaged walls, poor lighting, cluttered zones, awkward layouts)
 - Output detected items with confidence scores (0-1)
 
 2. GENERATE COMPLETE BILL OF MATERIALS (BOM)
