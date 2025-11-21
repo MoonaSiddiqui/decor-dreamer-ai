@@ -6,9 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Home, Upload as UploadIcon, ArrowLeft, Loader2 } from "lucide-react";
+import { Home, Upload as UploadIcon, ArrowLeft, Loader2, Camera } from "lucide-react";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
+import { useRef } from "react";
 
 const Upload = () => {
   const navigate = useNavigate();
@@ -34,6 +35,8 @@ const Upload = () => {
   const [maxBudget, setMaxBudget] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -59,15 +62,34 @@ const Upload = () => {
         return true;
       });
       
-      if (validFiles.length > 5) {
+      const totalFiles = selectedFiles.length + validFiles.length;
+      if (totalFiles > 5) {
         toast.error("Maximum 5 images allowed");
-        setSelectedFiles(validFiles.slice(0, 5));
-        setPreviewUrls(validFiles.slice(0, 5).map(f => URL.createObjectURL(f)));
+        const remainingSlots = 5 - selectedFiles.length;
+        const filesToAdd = validFiles.slice(0, remainingSlots);
+        setSelectedFiles([...selectedFiles, ...filesToAdd]);
+        setPreviewUrls([...previewUrls, ...filesToAdd.map(f => URL.createObjectURL(f))]);
       } else {
-        setSelectedFiles(validFiles);
-        setPreviewUrls(validFiles.map(f => URL.createObjectURL(f)));
+        setSelectedFiles([...selectedFiles, ...validFiles]);
+        setPreviewUrls([...previewUrls, ...validFiles.map(f => URL.createObjectURL(f))]);
       }
     }
+  };
+
+  const handleCameraClick = () => {
+    if (selectedFiles.length >= 5) {
+      toast.error("Maximum 5 images allowed");
+      return;
+    }
+    cameraInputRef.current?.click();
+  };
+
+  const handleUploadClick = () => {
+    if (selectedFiles.length >= 5) {
+      toast.error("Maximum 5 images allowed");
+      return;
+    }
+    fileInputRef.current?.click();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -313,49 +335,94 @@ const Upload = () => {
               </div>
 
               <div className="space-y-4">
-                <Label htmlFor="image">Room Photos (up to 5)</Label>
+                <Label>Room Photos (up to 5)</Label>
                 <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
                   {previewUrls.length > 0 ? (
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         {previewUrls.map((url, index) => (
-                          <img
-                            key={index}
-                            src={url}
-                            alt={`Preview ${index + 1}`}
-                            className="h-32 w-full object-cover rounded-lg shadow-md"
-                          />
+                          <div key={index} className="relative">
+                            <img
+                              src={url}
+                              alt={`Preview ${index + 1}`}
+                              className="h-32 w-full object-cover rounded-lg shadow-md"
+                            />
+                          </div>
                         ))}
                       </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setSelectedFiles([]);
-                          setPreviewUrls([]);
-                        }}
-                      >
-                        Change Images
-                      </Button>
+                      <div className="flex gap-3 justify-center">
+                        {selectedFiles.length < 5 && (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={handleCameraClick}
+                            >
+                              <Camera className="w-4 h-4 mr-2" />
+                              Take Photo
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={handleUploadClick}
+                            >
+                              <UploadIcon className="w-4 h-4 mr-2" />
+                              Add More
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedFiles([]);
+                            setPreviewUrls([]);
+                          }}
+                        >
+                          Clear All
+                        </Button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="space-y-4">
                       <UploadIcon className="w-12 h-12 mx-auto text-muted-foreground" />
                       <div className="text-muted-foreground">
-                        <Label htmlFor="image" className="cursor-pointer text-primary hover:underline">
-                          Click to upload
-                        </Label>
-                        {" or drag and drop"}
+                        Choose how to add photos
+                      </div>
+                      <div className="flex gap-3 justify-center flex-wrap">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleCameraClick}
+                        >
+                          <Camera className="w-5 h-5 mr-2" />
+                          Take Photo
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleUploadClick}
+                        >
+                          <UploadIcon className="w-5 h-5 mr-2" />
+                          Upload Files
+                        </Button>
                       </div>
                       <p className="text-xs text-muted-foreground">PNG, JPG, WEBP up to 10MB each (max 5 images)</p>
                       <Input
-                        id="image"
+                        ref={fileInputRef}
                         type="file"
                         accept="image/*"
                         multiple
                         onChange={handleFileChange}
                         className="hidden"
-                        required
+                      />
+                      <Input
+                        ref={cameraInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={handleFileChange}
+                        className="hidden"
                       />
                     </div>
                   )}
