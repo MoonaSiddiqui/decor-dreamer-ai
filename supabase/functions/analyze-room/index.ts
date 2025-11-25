@@ -185,7 +185,32 @@ Label estimates clearly if rates are assumed.
 - Room grand total
 - Budget fit analysis
 
-7. THREE DESIGN OPTIONS (CRITICAL)
+7. SHOPPING RECOMMENDATIONS - "SHOP THE LOOK PK"
+For EACH item in the BOM, provide:
+- Product name (specific, searchable)
+- Category
+- Where to buy in Pakistan:
+  * Daraz (with search keywords)
+  * Interwood (if furniture)
+  * Habitt (if home decor/furniture)
+  * Lucky Furnishers (if furniture)
+  * Urban Galleria (if decor/accessories)
+  * Local markets (specify: "Jama Cloth Market, Karachi" or similar)
+  * Plant nurseries (if plants: specify local areas)
+  * Carpet/rug sellers (if textiles)
+
+For EACH recommended store:
+- Estimated price range in PKR
+- Search keywords/product suggestions
+- Direct Daraz links when possible (format: https://www.daraz.pk/catalog/?q=SEARCH_TERM)
+- Store-specific recommendations
+
+Provide 3 budget tiers for each major item:
+- Low Budget (30-50% of mid price)
+- Mid Budget (recommended)
+- Premium (150-200% of mid price)
+
+8. THREE DESIGN OPTIONS (CRITICAL)
 Provide complete plans for:
 
 a) BASIC (lowest cost, ~60-70% of max budget)
@@ -208,7 +233,7 @@ c) PREMIUM (highest quality, full budget)
    - Luxury ${selectedCulturalStyle} style
    - List all items with prices
 
-8. CONFIDENCE & ASSUMPTIONS
+9. CONFIDENCE & ASSUMPTIONS
 For each major cost category:
 - Confidence score (0-1)
 - List assumptions made
@@ -289,6 +314,75 @@ Return JSON with this EXACT structure:
       "assumptions": ["list any assumptions"],
       "where_to_buy": ["Store 1", "Store 2"],
       "search_terms": "search keywords"
+    }
+  ],
+  "shopping_recommendations": [
+    {
+      "item_id": "reference to BOM item_id",
+      "item_name": "Item name",
+      "category": "furniture/decor/lighting/etc",
+      "budget_tiers": {
+        "low": {
+          "price_range_pkr": [5000, 10000],
+          "stores": [
+            {
+              "name": "Daraz",
+              "product_suggestion": "Specific product name or search term",
+              "search_url": "https://www.daraz.pk/catalog/?q=product+search",
+              "estimated_price_pkr": 7500
+            },
+            {
+              "name": "Local Market",
+              "location": "Specific market name and area",
+              "product_suggestion": "What to ask for",
+              "estimated_price_pkr": 6000
+            }
+          ],
+          "notes": "Budget-friendly options, may have basic features"
+        },
+        "mid": {
+          "price_range_pkr": [15000, 25000],
+          "stores": [
+            {
+              "name": "Interwood/Habitt/Lucky Furnishers",
+              "product_suggestion": "Specific product line or style",
+              "estimated_price_pkr": 20000
+            },
+            {
+              "name": "Daraz",
+              "product_suggestion": "Mid-range product search term",
+              "search_url": "https://www.daraz.pk/catalog/?q=product+search",
+              "estimated_price_pkr": 18000
+            }
+          ],
+          "notes": "Recommended quality, good value for money"
+        },
+        "premium": {
+          "price_range_pkr": [35000, 50000],
+          "stores": [
+            {
+              "name": "Urban Galleria/Interwood/Habitt",
+              "product_suggestion": "Premium product line",
+              "estimated_price_pkr": 42000
+            },
+            {
+              "name": "Daraz",
+              "product_suggestion": "Premium/imported options",
+              "search_url": "https://www.daraz.pk/catalog/?q=premium+product",
+              "estimated_price_pkr": 38000
+            }
+          ],
+          "notes": "High-end options with premium materials and finishes"
+        }
+      },
+      "alternatives": [
+        {
+          "description": "Alternative product suggestion",
+          "price_pkr": 0,
+          "where_to_find": "Store name or location"
+        }
+      ],
+      "priority": "must-have/recommended/optional"
     }
   ],
   "cost_breakdown": {
@@ -514,6 +608,7 @@ Apply improvements:
       design_suggestions: {
         meta: analysisResult.meta,
         detected_items: analysisResult.detected_items,
+        furniture_placement_suggestions: analysisResult.furniture_placement_suggestions,
         summary: analysisResult.summary,
         plans: analysisResult.plans,
         assumptions: analysisResult.assumptions,
@@ -525,9 +620,7 @@ Apply improvements:
         plans: analysisResult.plans,
       },
       heat_map_analysis: analysisResult.heat_map || [],
-      shopping_recommendations: {
-        bom: analysisResult.bom || [],
-      },
+      shopping_recommendations: analysisResult.shopping_recommendations || [],
     });
 
     if (insertError) {
