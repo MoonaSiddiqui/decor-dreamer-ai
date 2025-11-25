@@ -133,6 +133,9 @@ REQUIRED PIPELINE - Follow ALL steps:
 
 1. IMAGE ANALYSIS
 - Detect ALL existing furniture, fixtures, materials, lighting, flooring, wall colors
+- For EACH furniture item, estimate its position in the room (approximate x, y coordinates as percentages from top-left, e.g., 20%, 30%)
+- Estimate furniture dimensions relative to room (width and height as percentage of room, e.g., 15%, 10%)
+- Detect furniture orientation/rotation (facing direction)
 - Estimate room dimensions using visible reference objects (door ≈ 0.9m, standard chair ≈ 0.5m)
 - Verify room size matches user input (${roomSize || "not specified - estimate it"})
 - Identify problem areas (damaged walls, poor lighting, cluttered zones, awkward layouts)
@@ -239,10 +242,30 @@ Return JSON with this EXACT structure:
   "detected_items": [
     {
       "name": "item name",
-      "category": "furniture/lighting/etc",
+      "category": "furniture/lighting/decor/fixture",
       "condition": "good/fair/poor",
       "confidence": 0.95,
+      "position": {
+        "x_percent": 20,
+        "y_percent": 30,
+        "width_percent": 15,
+        "height_percent": 10
+      },
+      "rotation_degrees": 0,
       "notes": "any relevant details"
+    }
+  ],
+  "furniture_placement_suggestions": [
+    {
+      "item_name": "reference to detected item name",
+      "suggested_position": {
+        "x_percent": 25,
+        "y_percent": 35,
+        "rotation_degrees": 45
+      },
+      "reason": "why this placement is better (e.g., better flow, more space, feng shui, lighting)",
+      "priority": "high/medium/low",
+      "improvement_type": "repositioning/rotation/removal/spacing"
     }
   ],
   "bom": [
