@@ -21,6 +21,18 @@ const Upload = () => {
   const [customStyle, setCustomStyle] = useState("");
   const [isCustomStyle, setIsCustomStyle] = useState(false);
   const [roomSize, setRoomSize] = useState("");
+  const [emotionMood, setEmotionMood] = useState("");
+
+  const moodOptions = [
+    { value: "calm", label: "😌 Calm", description: "Peaceful & relaxing" },
+    { value: "productive", label: "💼 Productive", description: "Focus & efficiency" },
+    { value: "luxurious", label: "💎 Luxurious", description: "Elegant & premium" },
+    { value: "warm", label: "🔥 Warm", description: "Cozy & inviting" },
+    { value: "energetic", label: "⚡ Energetic", description: "Vibrant & dynamic" },
+    { value: "kid_friendly", label: "🎨 Kid-Friendly", description: "Playful & safe" },
+    { value: "study_focused", label: "📚 Study-Focused", description: "Concentration & learning" },
+    { value: "cozy", label: "🛋️ Cozy", description: "Comfortable & intimate" },
+  ];
 
   const designStyles = [
     { value: "pakistani_modern", label: "🏙️ Pakistani Modern" },
@@ -160,6 +172,7 @@ const Upload = () => {
             roomType,
             culturalStyle: finalStyle,
             roomSize,
+            emotionMood,
             minBudget: parseInt(minBudget) || 0,
             maxBudget: parseInt(maxBudget) || 0,
           },
@@ -265,6 +278,27 @@ const Upload = () => {
                   Please select room size for accurate design recommendations
                 </p>
               )}
+            </div>
+
+            <div className="space-y-3">
+              <Label>Mood & Ambiance</Label>
+              <p className="text-sm text-muted-foreground">
+                Select the emotional tone you want for your space
+              </p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {moodOptions.map((mood) => (
+                  <Button
+                    key={mood.value}
+                    type="button"
+                    variant={emotionMood === mood.value ? "default" : "outline"}
+                    onClick={() => setEmotionMood(mood.value)}
+                    className="h-auto py-3 px-3 flex flex-col items-center gap-1"
+                  >
+                    <span className="text-lg">{mood.label}</span>
+                    <span className="text-xs opacity-80">{mood.description}</span>
+                  </Button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-3">

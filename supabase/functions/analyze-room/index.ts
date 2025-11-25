@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { projectId, imageUrl, imageUrls, roomType, culturalStyle, roomSize, minBudget, maxBudget } = await req.json();
+    const { projectId, imageUrl, imageUrls, roomType, culturalStyle, roomSize, emotionMood, minBudget, maxBudget } = await req.json();
 
     if (!projectId || !imageUrl) {
       return new Response(
@@ -47,6 +47,54 @@ serve(async (req) => {
 
     const selectedCulturalStyle = culturalStyles[culturalStyle as keyof typeof culturalStyles] || culturalStyles.pakistani_modern;
 
+    // Emotion/Mood-based design psychology
+    const moodPsychology = {
+      calm: {
+        colors: ["soft blues", "muted greens", "light grays", "warm whites", "pastel tones"],
+        lighting: "soft, diffused lighting with warm temperature (2700-3000K), dimmable options, avoid harsh direct lights",
+        principles: "minimize clutter, use natural materials, incorporate plants, gentle curves over sharp edges"
+      },
+      productive: {
+        colors: ["energizing blues", "focused greens", "neutral grays", "accents of yellow or orange"],
+        lighting: "bright task lighting (4000-5000K), focused desk lamps, minimal shadows in work areas",
+        principles: "organized storage, ergonomic furniture, minimal distractions, clear workspace zones"
+      },
+      luxurious: {
+        colors: ["deep jewel tones", "rich golds", "elegant blacks", "champagne", "burgundy"],
+        lighting: "layered lighting with statement fixtures, warm ambient (2700K), accent lighting on art/features",
+        principles: "premium materials (marble, velvet, brass), symmetry, sophisticated patterns, high-end finishes"
+      },
+      warm: {
+        colors: ["warm terracotta", "soft oranges", "golden yellows", "rich browns", "cream"],
+        lighting: "warm ambient lighting (2700-3000K), table lamps, candle-like fixtures, soft glow",
+        principles: "textured fabrics, layered textiles, wood accents, inviting seating arrangements"
+      },
+      energetic: {
+        colors: ["vibrant reds", "bright oranges", "bold yellows", "energetic purples", "lime greens"],
+        lighting: "bright daylight-like lighting (4000-5000K), colorful accent lights, dynamic fixtures",
+        principles: "bold patterns, contrasting colors, open flow, statement pieces, active zones"
+      },
+      kid_friendly: {
+        colors: ["cheerful primaries", "soft pastels", "playful multi-colors", "bright but not overwhelming"],
+        lighting: "bright safe lighting (3500-4000K), nightlights, no sharp fixtures, adjustable brightness",
+        principles: "rounded furniture, washable materials, safe storage, interactive elements, designated play zones"
+      },
+      study_focused: {
+        colors: ["calming blues", "focused greens", "neutral tones", "minimal accent colors"],
+        lighting: "high-quality task lighting (4000-5000K), reduced glare, consistent illumination",
+        principles: "minimal distractions, ergonomic setup, organized storage, quiet color palette, designated study area"
+      },
+      cozy: {
+        colors: ["warm neutrals", "soft browns", "gentle grays", "muted earth tones"],
+        lighting: "warm intimate lighting (2700K), multiple light sources at various heights, soft ambient glow",
+        principles: "plush textiles, layered fabrics, intimate furniture arrangement, soft surfaces, personal touches"
+      }
+    };
+
+    const selectedMood = emotionMood && moodPsychology[emotionMood as keyof typeof moodPsychology] 
+      ? moodPsychology[emotionMood as keyof typeof moodPsychology] 
+      : null;
+
     // DesignEstimator AI Analysis
     const aiPrompt = `You are DesignEstimator, an AI interior-design and cost-estimation expert for Pakistan.
 
@@ -54,9 +102,30 @@ INPUTS PROVIDED:
 - Room type: ${roomType}
 - Room size: ${roomSize || "estimated from images"}
 - Cultural style: ${selectedCulturalStyle}
+- Emotion/Mood Goal: ${emotionMood || "balanced/neutral"}
 - Budget range: ${minBudget || 50000} to ${maxBudget || 200000} PKR
 - Location: Pakistan
 - Currency: PKR
+
+${selectedMood ? `
+EMOTION-BASED DESIGN REQUIREMENTS (${emotionMood.toUpperCase()}):
+Apply color psychology and lighting principles to create a ${emotionMood} atmosphere:
+
+COLOR PALETTE:
+- Primary colors: ${selectedMood.colors.join(", ")}
+- Use these colors strategically in walls, furniture, and accents
+- Balance bold colors with neutrals for harmony
+
+LIGHTING STRATEGY:
+- ${selectedMood.lighting}
+- Layer ambient, task, and accent lighting appropriately
+- Consider natural light interaction with artificial sources
+
+DESIGN PRINCIPLES:
+- ${selectedMood.principles}
+- Every design choice should reinforce the ${emotionMood} mood
+- Use psychology of space, color, and light to achieve emotional goals
+` : ""}
 
 CRITICAL: Design for the ${roomSize || "detected"} room size. Recommend appropriately-scaled furniture and layouts.
 
