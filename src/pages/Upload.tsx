@@ -179,13 +179,28 @@ const Upload = () => {
         }
       );
 
-      if (analysisError) throw analysisError;
+      if (analysisError) {
+        // Handle specific error types
+        if (analysisError.message?.includes("402")) {
+          toast.error("Out of AI credits. Please add credits in Settings → Workspace → Usage to continue.");
+          throw new Error("Payment required");
+        }
+        throw analysisError;
+      }
 
       toast.success("Analysis complete!");
       navigate(`/results/${project.id}`);
     } catch (error: any) {
       console.error("Upload error:", error);
-      toast.error(error.message || "Failed to process image");
+      
+      // Check if it's a payment/credits error
+      if (error.message?.includes("402") || error.message?.includes("Payment required") || error.message?.includes("Not enough credits")) {
+        toast.error("Out of AI credits. Please add credits in Settings → Workspace → Usage to continue.", {
+          duration: 8000,
+        });
+      } else {
+        toast.error(error.message || "Failed to process image");
+      }
     } finally {
       setLoading(false);
     }
