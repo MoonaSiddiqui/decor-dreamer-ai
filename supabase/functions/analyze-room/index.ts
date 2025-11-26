@@ -128,7 +128,24 @@ DESIGN PRINCIPLES:
 - Use psychology of space, color, and light to achieve emotional goals
 ` : ""}
 
-CRITICAL: Design for the ${roomSize || "detected"} room size. Recommend appropriately-scaled furniture and layouts.
+CRITICAL CONSTRAINTS:
+- DO NOT suggest moving or repositioning windows, doors, or any permanent architectural features
+- Windows must remain in their current positions  
+- Only suggest moveable furniture and decor changes
+- Design for the ${roomSize || "detected"} room size
+- Recommend appropriately-scaled furniture and layouts
+
+${minBudget && maxBudget ? `
+BUDGET MANAGEMENT:
+The user has set a budget range of PKR ${minBudget} to PKR ${maxBudget}. Follow these rules:
+1. First, prioritize HIGH PRIORITY items that fit within the budget
+2. If the total cost exceeds the maximum budget, separate items into two lists:
+   - "within_budget_items": Essential, high-priority items that fit within the maximum budget
+   - "exceeded_budget_items": Lower priority, nice-to-have items that exceed the budget
+3. Mark all exceeded budget items with priority "low"
+4. Items in exceeded_budget_items should be suggestions that could be done later or are optional upgrades
+5. Always keep essential repairs and must-have improvements within budget
+` : 'No budget specified - provide all recommendations with appropriate priorities.'}
 
 REQUIRED PIPELINE - Follow ALL steps:
 
@@ -420,7 +437,7 @@ Return JSON with this EXACT structure:
                       required: ["item_name", "reason", "priority"]
                     }
                   },
-                  bom: {
+                   within_budget_items: {
                     type: "array",
                     items: {
                       type: "object",
@@ -443,6 +460,29 @@ Return JSON with this EXACT structure:
                       required: ["id", "name", "quantity", "unit", "category", "priority", "unit_price_pkr", "total_pkr"]
                     }
                   },
+                  exceeded_budget_items: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "string" },
+                        name: { type: "string" },
+                        quantity: { type: "number" },
+                        unit: { type: "string" },
+                        dimensions: { type: "string" },
+                        material: { type: "string" },
+                        category: { type: "string" },
+                        priority: { type: "string", enum: ["low"] },
+                        unit_price_pkr: { type: "number" },
+                        total_pkr: { type: "number" },
+                        confidence: { type: "number" },
+                        where_to_buy: { type: "array", items: { type: "string" } },
+                        sourcing_notes: { type: "string" },
+                        alternatives: { type: "array", items: { type: "string" } }
+                      },
+                      required: ["id", "name", "quantity", "unit", "category", "priority", "unit_price_pkr", "total_pkr"]
+                    }
+                  },
                   cost_breakdown: {
                     type: "object",
                     properties: {
@@ -453,7 +493,9 @@ Return JSON with this EXACT structure:
                       labor_total_pkr: { type: "number" },
                       other_total_pkr: { type: "number" },
                       grand_total_pkr: { type: "number" },
-                      cost_per_sqft_pkr: { type: "number" }
+                      cost_per_sqft_pkr: { type: "number" },
+                      within_budget_total_pkr: { type: "number" },
+                      exceeded_budget_total_pkr: { type: "number" }
                     },
                     required: ["materials_total_pkr", "labor_total_pkr", "other_total_pkr", "grand_total_pkr"]
                   },
@@ -621,7 +663,8 @@ Apply improvements:
       },
       color_analysis: analysisResult.color_palette,
       budget_recommendations: {
-        bom: analysisResult.bom,
+        within_budget_items: analysisResult.within_budget_items || [],
+        exceeded_budget_items: analysisResult.exceeded_budget_items || [],
         cost_breakdown: analysisResult.cost_breakdown,
         plans: analysisResult.plans,
       },
