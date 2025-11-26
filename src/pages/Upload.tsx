@@ -370,6 +370,23 @@ const Upload = () => {
 
               <div className="space-y-4">
                 <Label>Room Photos (up to 5)</Label>
+                {/* Hidden file inputs - must be outside conditional rendering */}
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <Input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
                 <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
                   {previewUrls.length > 0 ? (
                     <div className="space-y-4">
@@ -442,22 +459,6 @@ const Upload = () => {
                         </Button>
                       </div>
                       <p className="text-xs text-muted-foreground">PNG, JPG, WEBP up to 10MB each (max 5 images)</p>
-                      <Input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={handleFileChange}
-                        className="hidden"
-                      />
-                      <Input
-                        ref={cameraInputRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        onChange={handleFileChange}
-                        className="hidden"
-                      />
                     </div>
                   )}
                 </div>
