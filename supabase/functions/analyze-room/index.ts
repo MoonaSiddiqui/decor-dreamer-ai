@@ -244,6 +244,13 @@ HEAT MAP ANALYSIS:
 - Unused space (urgency: high/medium/low)
 - Over-furnished areas (urgency: high/medium/low)
 
+CRITICAL RULE FOR FURNITURE PLACEMENT SUGGESTIONS:
+- ONLY suggest repositioning/moving items that exist in the detected_items array
+- DO NOT suggest adding new furniture or decor items in furniture_placement_suggestions
+- Every item_name in furniture_placement_suggestions MUST exactly match a name from detected_items
+- If you want to recommend new items, add them to the BOM instead, not to placement suggestions
+- The virtual rearranger can only move existing detected items, not add new ones
+
 Return JSON with this EXACT structure:
 {
   "meta": {
@@ -272,15 +279,15 @@ Return JSON with this EXACT structure:
   ],
   "furniture_placement_suggestions": [
     {
-      "item_name": "reference to detected item name",
+      "item_name": "MUST exactly match a name from detected_items array - ONLY suggest moving existing detected items",
       "suggested_position": {
         "x_percent": 25,
         "y_percent": 35,
         "rotation_degrees": 45
       },
-      "reason": "why this placement is better (e.g., better flow, more space, feng shui, lighting)",
+      "reason": "why this placement is better (e.g., better flow, more space, feng shui, lighting, better functionality)",
       "priority": "high/medium/low",
-      "improvement_type": "repositioning/rotation/removal/spacing"
+      "improvement_type": "repositioning/rotation/spacing"
     }
   ],
   "bom": [
