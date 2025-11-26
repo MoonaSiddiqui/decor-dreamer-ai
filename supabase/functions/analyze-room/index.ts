@@ -210,28 +210,20 @@ Provide 3 budget tiers for each major item:
 - Mid Budget (recommended)
 - Premium (150-200% of mid price)
 
-8. THREE DESIGN OPTIONS (CRITICAL)
-Provide complete plans for:
+8. DETAILED COST BREAKDOWN
+Create a single comprehensive renovation plan that maximizes the user's budget.
+Break down EVERY material, fixture, and component needed with:
+- Specific product names and specifications
+- Exact quantities needed
+- Unit measurements (liters, sqft, pieces, meters)
+- Where to buy each item in Pakistan
+- Alternative options for each item
+- Sourcing notes and tips
 
-a) BASIC (lowest cost, ~60-70% of max budget)
-   - Essential items only
-   - Budget materials
-   - DIY-friendly
-   - List all items with prices
-
-b) RECOMMENDED (balanced, ~80-90% of max budget)
-   - ${selectedCulturalStyle} aesthetic
-   - Quality materials
-   - Professional installation
-   - Best value for money
-   - List all items with prices
-
-c) PREMIUM (highest quality, full budget)
-   - Premium materials
-   - Designer pieces
-   - Full professional service
-   - Luxury ${selectedCulturalStyle} style
-   - List all items with prices
+For paint: specify liters needed, coverage area, number of coats
+For flooring: specify total sqft, wastage allowance
+For furniture: exact dimensions and material specifications
+Include ALL installation materials (screws, adhesives, primers, sealants)
 
 9. CONFIDENCE & ASSUMPTIONS
 For each major cost category:
@@ -296,24 +288,19 @@ Return JSON with this EXACT structure:
   "bom": [
     {
       "id": "item_001",
-      "name": "Specific item name",
+      "name": "Specific item name (e.g., 'White Ceiling Paint - Jotun Essence 18L')",
       "quantity": 1,
-      "dimensions": "LxWxH or size",
-      "material": "material description",
-      "finish": "finish description",
-      "category": "furniture/lighting/decor/paint/flooring/hardware/textiles/electrical",
-      "waste_factor_percent": 10,
-      "installation_task": "task description or null",
-      "priority": "must-have/recommended/optional",
+      "unit": "liters|sqft|pieces|meters|kg",
+      "dimensions": "LxWxH or area or N/A",
+      "material": "material/brand/finish specification",
+      "category": "furniture|lighting|decor|paint|flooring|hardware|textiles|electrical|plumbing|carpentry",
+      "priority": "must-have|recommended|optional",
       "unit_price_pkr": 0,
-      "subtotal_pkr": 0,
-      "shipping_pkr": 0,
-      "tax_pkr": 0,
       "total_pkr": 0,
       "confidence": 0.85,
-      "assumptions": ["list any assumptions"],
-      "where_to_buy": ["Store 1", "Store 2"],
-      "search_terms": "search keywords"
+      "where_to_buy": ["Specific store name 1", "Specific store name 2"],
+      "sourcing_notes": "Brief note on where/how to find this in Pakistan",
+      "alternatives": ["Alternative product 1", "Alternative product 2"]
     }
   ],
   "shopping_recommendations": [
@@ -420,41 +407,6 @@ Return JSON with this EXACT structure:
     "other_total_pkr": 0,
     "grand_total_pkr": 0,
     "cost_per_sqft_pkr": 0
-  },
-  "plans": {
-    "basic": {
-      "name": "Basic Plan",
-      "description": "Essential items, budget-friendly",
-      "target_budget_percent": 65,
-      "items": ["item IDs from BOM"],
-      "total_materials_pkr": 0,
-      "total_labor_pkr": 0,
-      "total_other_pkr": 0,
-      "grand_total_pkr": 0,
-      "highlights": ["key feature 1", "key feature 2"]
-    },
-    "recommended": {
-      "name": "Recommended Plan",
-      "description": "Balanced quality and cost with ${selectedCulturalStyle} style",
-      "target_budget_percent": 85,
-      "items": ["item IDs from BOM"],
-      "total_materials_pkr": 0,
-      "total_labor_pkr": 0,
-      "total_other_pkr": 0,
-      "grand_total_pkr": 0,
-      "highlights": ["key feature 1", "key feature 2"]
-    },
-    "premium": {
-      "name": "Premium Plan",
-      "description": "Luxury ${selectedCulturalStyle} design with premium materials",
-      "target_budget_percent": 100,
-      "items": ["item IDs from BOM"],
-      "total_materials_pkr": 0,
-      "total_labor_pkr": 0,
-      "total_other_pkr": 0,
-      "grand_total_pkr": 0,
-      "highlights": ["key feature 1", "key feature 2"]
-    }
   },
   "heat_map": [
     {
