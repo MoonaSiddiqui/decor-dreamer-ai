@@ -354,6 +354,161 @@ Return JSON with this EXACT structure:
             ],
           },
         ],
+        tools: [
+          {
+            type: "function",
+            function: {
+              name: "provide_room_analysis",
+              description: "Provide comprehensive room analysis with BOM and cost breakdown",
+              parameters: {
+                type: "object",
+                properties: {
+                  meta: {
+                    type: "object",
+                    properties: {
+                      room_type: { type: "string" },
+                      style: { type: "string" },
+                      estimated_dimensions: { type: "string" },
+                      estimated_area_sqft: { type: "number" },
+                      analysis_date: { type: "string" },
+                      currency: { type: "string" }
+                    },
+                    required: ["room_type", "style", "estimated_dimensions", "estimated_area_sqft", "analysis_date", "currency"]
+                  },
+                  detected_items: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        name: { type: "string" },
+                        category: { type: "string" },
+                        condition: { type: "string" },
+                        confidence: { type: "number" },
+                        position: {
+                          type: "object",
+                          properties: {
+                            x_percent: { type: "number" },
+                            y_percent: { type: "number" },
+                            width_percent: { type: "number" },
+                            height_percent: { type: "number" }
+                          }
+                        },
+                        rotation_degrees: { type: "number" },
+                        notes: { type: "string" }
+                      },
+                      required: ["name", "category", "condition", "confidence"]
+                    }
+                  },
+                  furniture_placement_suggestions: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        item_name: { type: "string" },
+                        suggested_position: {
+                          type: "object",
+                          properties: {
+                            x_percent: { type: "number" },
+                            y_percent: { type: "number" },
+                            rotation_degrees: { type: "number" }
+                          }
+                        },
+                        reason: { type: "string" },
+                        priority: { type: "string" },
+                        improvement_type: { type: "string" }
+                      },
+                      required: ["item_name", "reason", "priority"]
+                    }
+                  },
+                  bom: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "string" },
+                        name: { type: "string" },
+                        quantity: { type: "number" },
+                        unit: { type: "string" },
+                        dimensions: { type: "string" },
+                        material: { type: "string" },
+                        category: { type: "string" },
+                        priority: { type: "string" },
+                        unit_price_pkr: { type: "number" },
+                        total_pkr: { type: "number" },
+                        confidence: { type: "number" },
+                        where_to_buy: { type: "array", items: { type: "string" } },
+                        sourcing_notes: { type: "string" },
+                        alternatives: { type: "array", items: { type: "string" } }
+                      },
+                      required: ["id", "name", "quantity", "unit", "category", "priority", "unit_price_pkr", "total_pkr"]
+                    }
+                  },
+                  cost_breakdown: {
+                    type: "object",
+                    properties: {
+                      categories: { type: "object" },
+                      labor: { type: "object" },
+                      other_costs: { type: "object" },
+                      materials_total_pkr: { type: "number" },
+                      labor_total_pkr: { type: "number" },
+                      other_total_pkr: { type: "number" },
+                      grand_total_pkr: { type: "number" },
+                      cost_per_sqft_pkr: { type: "number" }
+                    },
+                    required: ["materials_total_pkr", "labor_total_pkr", "other_total_pkr", "grand_total_pkr"]
+                  },
+                  heat_map: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        issue: { type: "string" },
+                        category: { type: "string" },
+                        urgency: { type: "string" },
+                        location: { type: "string" },
+                        estimated_cost_to_fix_pkr: { type: "number" }
+                      },
+                      required: ["issue", "category", "urgency", "location"]
+                    }
+                  },
+                  assumptions: {
+                    type: "array",
+                    items: { type: "string" }
+                  },
+                  summary: { type: "string" },
+                  color_palette: {
+                    type: "object",
+                    properties: {
+                      detected_colors: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            name: { type: "string" },
+                            hex: { type: "string" }
+                          }
+                        }
+                      },
+                      recommended_colors: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            name: { type: "string" },
+                            hex: { type: "string" },
+                            purpose: { type: "string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                required: ["meta", "detected_items", "bom", "cost_breakdown", "summary"]
+              }
+            }
+          }
+        ],
+        tool_choice: { type: "function", function: { name: "provide_room_analysis" } }
       }),
     });
 
@@ -364,11 +519,13 @@ Return JSON with this EXACT structure:
     }
 
     const aiData = await aiResponse.json();
-    const aiContent = aiData.choices?.[0]?.message?.content;
+    const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
 
-    if (!aiContent) {
-      throw new Error("No AI response content");
+    if (!toolCall || toolCall.function?.name !== "provide_room_analysis") {
+      throw new Error("No valid AI response");
     }
+
+    const analysisResult = JSON.parse(toolCall.function.arguments);
 
     // Generate redesigned "after" image
     let afterImageUrl = null;
@@ -449,31 +606,6 @@ Apply improvements:
     } catch (imageError) {
       console.error("Image generation error:", imageError);
       // Continue without after image
-    }
-
-    // Parse AI response
-    let analysisResult;
-    try {
-      // Extract JSON from markdown code blocks if present
-      let jsonStr = aiContent.trim();
-      
-      // Remove markdown code block markers
-      if (jsonStr.startsWith('```')) {
-        // Match ```json or ``` followed by content and ending ```
-        const codeBlockMatch = jsonStr.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```\s*$/);
-        if (codeBlockMatch) {
-          jsonStr = codeBlockMatch[1].trim();
-        } else {
-          // Try to remove just the opening and closing markers
-          jsonStr = jsonStr.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
-        }
-      }
-      
-      analysisResult = JSON.parse(jsonStr);
-    } catch (parseError) {
-      console.error("Failed to parse AI response. First 500 chars:", aiContent.substring(0, 500));
-      console.error("Parse error:", parseError);
-      throw new Error("Failed to parse AI analysis. Please try again.");
     }
 
     // Store comprehensive analysis in database
