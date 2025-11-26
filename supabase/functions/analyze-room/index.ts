@@ -545,7 +545,7 @@ Return JSON with this EXACT structure:
                     }
                   }
                 },
-                required: ["meta", "detected_items", "bom", "cost_breakdown", "summary"]
+                required: ["meta", "detected_items", "within_budget_items", "exceeded_budget_items", "cost_breakdown", "summary"]
               }
             }
           }
