@@ -22,7 +22,8 @@ interface CostBreakdown {
 }
 
 export const CostBreakdown = ({ breakdown }: { breakdown: CostBreakdown }) => {
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | undefined) => {
+    if (amount === undefined || amount === null) return 'PKR 0';
     return `PKR ${amount.toLocaleString()}`;
   };
 
