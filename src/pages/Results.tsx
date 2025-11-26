@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Download, Share2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { BOMTable } from "@/components/results/BOMTable";
-import { DesignPlans } from "@/components/results/DesignPlans";
 import { CostBreakdown } from "@/components/results/CostBreakdown";
 import { ShoppingRecommendations } from "@/components/results/ShoppingRecommendations";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,11 +26,6 @@ interface Analysis {
       confidence: number;
     }>;
     summary?: string;
-    plans?: {
-      basic: any;
-      recommended: any;
-      premium: any;
-    };
     assumptions?: string[];
   };
   color_analysis: {
@@ -252,16 +246,6 @@ const Results = () => {
               </div>
             </CardContent>
           </Card>
-        )}
-
-        {analysis.design_suggestions.plans && (
-          <div className="mb-8">
-            <DesignPlans
-              basic={analysis.design_suggestions.plans.basic}
-              recommended={analysis.design_suggestions.plans.recommended}
-              premium={analysis.design_suggestions.plans.premium}
-            />
-          </div>
         )}
 
         {analysis.budget_recommendations.bom && 
