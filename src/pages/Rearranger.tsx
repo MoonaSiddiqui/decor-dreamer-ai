@@ -184,13 +184,23 @@ const Rearranger = () => {
   }, [imageUrl, detectedItems]);
 
   const applySuggestion = (suggestion: PlacementSuggestion) => {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas) {
+      toast.error("Canvas not ready");
+      return;
+    }
+
+    if (!suggestion.suggested_position) {
+      toast.error("Invalid suggestion data");
+      console.error("Missing suggested_position:", suggestion);
+      return;
+    }
 
     // Get the stored objects for this item
     const itemObjects = itemObjectsRef.current.get(suggestion.item_name);
     
     if (!itemObjects) {
       toast.error(`Could not find ${suggestion.item_name}`);
+      console.error("Available items:", Array.from(itemObjectsRef.current.keys()));
       return;
     }
 
@@ -201,7 +211,7 @@ const Rearranger = () => {
       {
         left: (suggestion.suggested_position.x_percent / 100) * fabricCanvas.width!,
         top: (suggestion.suggested_position.y_percent / 100) * fabricCanvas.height!,
-        angle: suggestion.suggested_position.rotation_degrees,
+        angle: suggestion.suggested_position.rotation_degrees || 0,
       },
       {
         duration: 500,
@@ -220,9 +230,22 @@ const Rearranger = () => {
   };
 
   const resetLayout = () => {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas) {
+      toast.error("Canvas not ready");
+      return;
+    }
+
+    if (detectedItems.length === 0) {
+      toast.error("No items to reset");
+      return;
+    }
 
     detectedItems.forEach((item) => {
+      if (!item.position) {
+        console.error("Item missing position:", item);
+        return;
+      }
+
       const itemObjects = itemObjectsRef.current.get(item.name);
       
       if (itemObjects) {
@@ -231,7 +254,7 @@ const Rearranger = () => {
         box.set({
           left: (item.position.x_percent / 100) * fabricCanvas.width!,
           top: (item.position.y_percent / 100) * fabricCanvas.height!,
-          angle: item.rotation_degrees,
+          angle: item.rotation_degrees || 0,
         });
 
         label.set({
@@ -242,24 +265,32 @@ const Rearranger = () => {
     });
 
     fabricCanvas.renderAll();
-    toast.info("Layout reset to original");
+    toast.success("Layout reset to original");
   };
 
   const saveLayout = () => {
-    if (!fabricCanvas) return;
+    if (!fabricCanvas) {
+      toast.error("Canvas not ready");
+      return;
+    }
 
-    const dataUrl = fabricCanvas.toDataURL({
-      format: "png",
-      quality: 1,
-      multiplier: 1,
-    });
+    try {
+      const dataUrl = fabricCanvas.toDataURL({
+        format: "png",
+        quality: 1,
+        multiplier: 2,
+      });
 
-    const link = document.createElement("a");
-    link.download = `room-layout-${id}.png`;
-    link.href = dataUrl;
-    link.click();
+      const link = document.createElement("a");
+      link.download = `room-layout-${id}.png`;
+      link.href = dataUrl;
+      link.click();
 
-    toast.success("Layout saved!");
+      toast.success("Layout saved!");
+    } catch (error) {
+      console.error("Save error:", error);
+      toast.error("Failed to save layout");
+    }
   };
 
   if (loading) {
