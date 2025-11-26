@@ -3,9 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Home, Plus, LogOut, Sparkles } from "lucide-react";
+import { Home, Plus, LogOut, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Project {
   id: string;
@@ -20,6 +30,7 @@ const Dashboard = () => {
   const [user, setUser] = useState<User | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -67,6 +78,25 @@ const Dashboard = () => {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/");
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    try {
+      const { error } = await supabase
+        .from("projects")
+        .delete()
+        .eq("id", projectId);
+
+      if (error) throw error;
+
+      setProjects(projects.filter(p => p.id !== projectId));
+      toast.success("Project deleted successfully");
+    } catch (error: any) {
+      toast.error("Failed to delete project");
+      console.error("Delete error:", error);
+    } finally {
+      setProjectToDelete(null);
+    }
   };
 
   if (loading) {
@@ -147,31 +177,70 @@ const Dashboard = () => {
               {projects.map((project) => (
                 <Card 
                   key={project.id} 
-                  className="hover:shadow-lg transition-shadow cursor-pointer"
-                  onClick={() => navigate(`/results/${project.id}`)}
+                  className="hover:shadow-lg transition-shadow relative group"
                 >
-                  <CardHeader>
-                    <CardTitle className="line-clamp-1">{project.name}</CardTitle>
-                    <CardDescription>
-                      {project.room_type} • {new Date(project.created_at).toLocaleDateString()}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center gap-2 text-sm">
-                      <div className={`w-2 h-2 rounded-full ${
-                        project.status === 'completed' ? 'bg-green-500' :
-                        project.status === 'processing' ? 'bg-yellow-500' :
-                        'bg-gray-400'
-                      }`} />
-                      <span className="text-muted-foreground capitalize">{project.status}</span>
-                    </div>
-                  </CardContent>
+                  <div 
+                    className="cursor-pointer"
+                    onClick={() => navigate(`/results/${project.id}`)}
+                  >
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <CardTitle className="line-clamp-1">{project.name}</CardTitle>
+                          <CardDescription>
+                            {project.room_type} • {new Date(project.created_at).toLocaleDateString()}
+                          </CardDescription>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity -mt-2 -mr-2"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setProjectToDelete(project.id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center gap-2 text-sm">
+                        <div className={`w-2 h-2 rounded-full ${
+                          project.status === 'completed' ? 'bg-green-500' :
+                          project.status === 'processing' ? 'bg-yellow-500' :
+                          'bg-gray-400'
+                        }`} />
+                        <span className="text-muted-foreground capitalize">{project.status}</span>
+                      </div>
+                    </CardContent>
+                  </div>
                 </Card>
               ))}
             </div>
           )}
         </div>
       </div>
+
+      <AlertDialog open={!!projectToDelete} onOpenChange={() => setProjectToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure you want to delete this project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the project and all associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => projectToDelete && handleDeleteProject(projectToDelete)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
