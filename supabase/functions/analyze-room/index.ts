@@ -42,10 +42,11 @@ serve(async (req) => {
       minimalist_pakistani: "minimalist Pakistani style with subtle local touches and clean, functional design",
       desi_luxury: "luxurious Desi style with rich fabrics, ornate details, and premium Pakistani materials",
       punjabi_heritage: "Punjabi heritage design with traditional phulkari motifs, warm colors, and cultural elements",
-      balochi_textile: "Balochi textile-inspired design with geometric patterns, earthy tones, and tribal artistry"
+      balochi_textile: "Balochi textile-inspired design with geometric patterns, earthy tones, and tribal artistry",
+      western: "Western/contemporary international style with modern furniture, neutral palettes, and minimalist design"
     };
 
-    const selectedCulturalStyle = culturalStyles[culturalStyle as keyof typeof culturalStyles] || culturalStyles.pakistani_modern;
+    const selectedCulturalStyle = culturalStyles[culturalStyle as keyof typeof culturalStyles] || culturalStyle || culturalStyles.pakistani_modern;
 
     // Emotion/Mood-based design psychology
     const moodPsychology = {
@@ -101,7 +102,7 @@ serve(async (req) => {
 INPUTS PROVIDED:
 - Room type: ${roomType}
 - Room size: ${roomSize || "estimated from images"}
-- Cultural style: ${selectedCulturalStyle}
+- Cultural style: ${culturalStyle} - ${selectedCulturalStyle}
 - Emotion/Mood Goal: ${emotionMood || "balanced/neutral"}
 - Budget range: ${minBudget || 50000} to ${maxBudget || 200000} PKR
 - Location: Pakistan
@@ -185,58 +186,36 @@ Label estimates clearly if rates are assumed.
 - Room grand total
 - Budget fit analysis
 
-7. SHOPPING RECOMMENDATIONS - "SHOP THE LOOK PK"
-For EACH item in the BOM, provide:
-- Product name (specific, searchable)
-- Category
-- Where to buy in Pakistan:
-  * Daraz (with search keywords)
-  * Interwood (if furniture)
-  * Habitt (if home decor/furniture)
-  * Lucky Furnishers (if furniture)
-  * Urban Galleria (if decor/accessories)
-  * Local markets (specify: "Jama Cloth Market, Karachi" or similar)
-  * Plant nurseries (if plants: specify local areas)
-  * Carpet/rug sellers (if textiles)
-
-For EACH recommended store:
-- Estimated price range in PKR
-- Search keywords/product suggestions
-- Direct Daraz links when possible (format: https://www.daraz.pk/catalog/?q=SEARCH_TERM)
-- Store-specific recommendations
-
-Provide 3 budget tiers for each major item:
-- Low Budget (30-50% of mid price)
-- Mid Budget (recommended)
-- Premium (150-200% of mid price)
-
-8. DETAILED COST BREAKDOWN
+7. DETAILED COST BREAKDOWN
 Create a single comprehensive renovation plan that maximizes the user's budget.
-Break down EVERY material, fixture, and component needed with:
+Break down ONLY new changes, innovations, and repairs with:
 - Specific product names and specifications
 - Exact quantities needed
 - Unit measurements (liters, sqft, pieces, meters)
-- Where to buy each item in Pakistan
-- Alternative options for each item
-- Sourcing notes and tips
+- Cost per item and total cost
+- Material specifications
+- Installation requirements
 
 For paint: specify liters needed, coverage area, number of coats
 For flooring: specify total sqft, wastage allowance
 For furniture: exact dimensions and material specifications
 Include ALL installation materials (screws, adhesives, primers, sealants)
 
-9. CONFIDENCE & ASSUMPTIONS
+DO NOT include costs for existing items that don't need replacement or repair.
+Focus ONLY on new purchases, renovations, and necessary repairs.
+
+8. CONFIDENCE & ASSUMPTIONS
 For each major cost category:
 - Confidence score (0-1)
 - List assumptions made
 - Recommendations to improve accuracy
 
 CULTURAL REQUIREMENTS:
-- Apply ${selectedCulturalStyle} aesthetic: ${culturalStyles[culturalStyle as keyof typeof culturalStyles]}
-- Use local decor patterns (ajrak, truck-art, jharokha, phulkari)
+- Apply ${culturalStyle} style: ${selectedCulturalStyle}
+- If Pakistani style: use local decor patterns (ajrak, truck-art, jharokha, phulkari)
 - Climate-friendly fabrics for Pakistan's weather
-- Local craftsmanship and materials
-- Pakistani color psychology
+- Local craftsmanship and materials where appropriate
+- Consider cultural color preferences
 
 HEAT MAP ANALYSIS:
 - Visual clutter zones (urgency: high/medium/low)
@@ -250,7 +229,7 @@ Return JSON with this EXACT structure:
 {
   "meta": {
     "room_type": "${roomType}",
-    "style": "${selectedCulturalStyle}",
+    "style": "${culturalStyle}",
     "estimated_dimensions": "e.g., 12ft x 15ft",
     "estimated_area_sqft": 180,
     "analysis_date": "ISO date",
@@ -301,75 +280,6 @@ Return JSON with this EXACT structure:
       "where_to_buy": ["Specific store name 1", "Specific store name 2"],
       "sourcing_notes": "Brief note on where/how to find this in Pakistan",
       "alternatives": ["Alternative product 1", "Alternative product 2"]
-    }
-  ],
-  "shopping_recommendations": [
-    {
-      "item_id": "reference to BOM item_id",
-      "item_name": "Item name",
-      "category": "furniture/decor/lighting/etc",
-      "budget_tiers": {
-        "low": {
-          "price_range_pkr": [5000, 10000],
-          "stores": [
-            {
-              "name": "Daraz",
-              "product_suggestion": "Specific product name or search term",
-              "search_url": "https://www.daraz.pk/catalog/?q=product+search",
-              "estimated_price_pkr": 7500
-            },
-            {
-              "name": "Local Market",
-              "location": "Specific market name and area",
-              "product_suggestion": "What to ask for",
-              "estimated_price_pkr": 6000
-            }
-          ],
-          "notes": "Budget-friendly options, may have basic features"
-        },
-        "mid": {
-          "price_range_pkr": [15000, 25000],
-          "stores": [
-            {
-              "name": "Interwood/Habitt/Lucky Furnishers",
-              "product_suggestion": "Specific product line or style",
-              "estimated_price_pkr": 20000
-            },
-            {
-              "name": "Daraz",
-              "product_suggestion": "Mid-range product search term",
-              "search_url": "https://www.daraz.pk/catalog/?q=product+search",
-              "estimated_price_pkr": 18000
-            }
-          ],
-          "notes": "Recommended quality, good value for money"
-        },
-        "premium": {
-          "price_range_pkr": [35000, 50000],
-          "stores": [
-            {
-              "name": "Urban Galleria/Interwood/Habitt",
-              "product_suggestion": "Premium product line",
-              "estimated_price_pkr": 42000
-            },
-            {
-              "name": "Daraz",
-              "product_suggestion": "Premium/imported options",
-              "search_url": "https://www.daraz.pk/catalog/?q=premium+product",
-              "estimated_price_pkr": 38000
-            }
-          ],
-          "notes": "High-end options with premium materials and finishes"
-        }
-      },
-      "alternatives": [
-        {
-          "description": "Alternative product suggestion",
-          "price_pkr": 0,
-          "where_to_find": "Store name or location"
-        }
-      ],
-      "priority": "must-have/recommended/optional"
     }
   ],
   "cost_breakdown": {
@@ -584,7 +494,6 @@ Apply improvements:
         plans: analysisResult.plans,
       },
       heat_map_analysis: analysisResult.heat_map || [],
-      shopping_recommendations: analysisResult.shopping_recommendations || [],
     });
 
     if (insertError) {
