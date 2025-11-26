@@ -593,12 +593,24 @@ Apply improvements:
     let analysisResult;
     try {
       // Extract JSON from markdown code blocks if present
-      const jsonMatch = aiContent.match(/```json\n?([\s\S]*?)\n?```/) || 
-                       aiContent.match(/```\n?([\s\S]*?)\n?```/);
-      const jsonStr = jsonMatch ? jsonMatch[1] : aiContent;
+      let jsonStr = aiContent.trim();
+      
+      // Remove markdown code block markers
+      if (jsonStr.startsWith('```')) {
+        // Match ```json or ``` followed by content and ending ```
+        const codeBlockMatch = jsonStr.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```\s*$/);
+        if (codeBlockMatch) {
+          jsonStr = codeBlockMatch[1].trim();
+        } else {
+          // Try to remove just the opening and closing markers
+          jsonStr = jsonStr.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+        }
+      }
+      
       analysisResult = JSON.parse(jsonStr);
     } catch (parseError) {
-      console.error("Failed to parse AI response:", aiContent);
+      console.error("Failed to parse AI response. First 500 chars:", aiContent.substring(0, 500));
+      console.error("Parse error:", parseError);
       throw new Error("Failed to parse AI analysis. Please try again.");
     }
 
