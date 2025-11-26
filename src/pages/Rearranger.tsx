@@ -47,6 +47,7 @@ const Rearranger = () => {
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
   const [suggestions, setSuggestions] = useState<PlacementSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const itemObjectsRef = useRef<Map<string, { box: Rect; label: Text }>>(new Map());
 
   useEffect(() => {
     loadProjectData();
@@ -118,6 +119,8 @@ const Rearranger = () => {
       canvas.sendObjectToBack(img);
 
       // Add detected furniture items as draggable boxes
+      itemObjectsRef.current.clear();
+      
       detectedItems.forEach((item, index) => {
         const box = new Rect({
           left: (item.position.x_percent / 100) * canvas.width!,
@@ -145,6 +148,9 @@ const Rearranger = () => {
 
         canvas.add(box);
         canvas.add(label);
+
+        // Store references for easy access
+        itemObjectsRef.current.set(item.name, { box, label });
 
         // Link label to box movement
         box.on("moving", () => {
@@ -180,73 +186,58 @@ const Rearranger = () => {
   const applySuggestion = (suggestion: PlacementSuggestion) => {
     if (!fabricCanvas) return;
 
-    const objects = fabricCanvas.getObjects();
-    const targetBox = objects.find(
-      (obj) =>
-        obj.type === "Rect" &&
-        detectedItems.some(
-          (item) =>
-            item.name === suggestion.item_name &&
-            Math.abs(obj.left! - (item.position.x_percent / 100) * fabricCanvas.width!) < 10
-        )
-    );
-
-    if (targetBox) {
-      targetBox.animate(
-        {
-          left: (suggestion.suggested_position.x_percent / 100) * fabricCanvas.width!,
-          top: (suggestion.suggested_position.y_percent / 100) * fabricCanvas.height!,
-          angle: suggestion.suggested_position.rotation_degrees,
-        },
-        {
-          duration: 500,
-          onChange: () => fabricCanvas.renderAll(),
-          onComplete: () => {
-            // Update associated label
-            const label = objects.find(
-              (obj) => obj.type === "Text" && obj.left === targetBox.left
-            );
-            if (label) {
-              label.set({
-                left: targetBox.left!,
-                top: targetBox.top! - 20,
-              });
-            }
-            fabricCanvas.renderAll();
-            toast.success(`Applied: ${suggestion.reason}`);
-          },
-        }
-      );
+    // Get the stored objects for this item
+    const itemObjects = itemObjectsRef.current.get(suggestion.item_name);
+    
+    if (!itemObjects) {
+      toast.error(`Could not find ${suggestion.item_name}`);
+      return;
     }
+
+    const { box, label } = itemObjects;
+
+    // Animate the box to the new position
+    box.animate(
+      {
+        left: (suggestion.suggested_position.x_percent / 100) * fabricCanvas.width!,
+        top: (suggestion.suggested_position.y_percent / 100) * fabricCanvas.height!,
+        angle: suggestion.suggested_position.rotation_degrees,
+      },
+      {
+        duration: 500,
+        onChange: () => fabricCanvas.renderAll(),
+        onComplete: () => {
+          // Update associated label position
+          label.set({
+            left: box.left!,
+            top: box.top! - 20,
+          });
+          fabricCanvas.renderAll();
+          toast.success(`Applied: ${suggestion.reason}`);
+        },
+      }
+    );
   };
 
   const resetLayout = () => {
     if (!fabricCanvas) return;
 
-    const objects = fabricCanvas.getObjects();
-    detectedItems.forEach((item, index) => {
-      const box = objects.find(
-        (obj) =>
-          obj.type === "Rect" &&
-          Math.abs(obj.left! - (item.position.x_percent / 100) * fabricCanvas.width!) < 50
-      );
-
-      if (box) {
+    detectedItems.forEach((item) => {
+      const itemObjects = itemObjectsRef.current.get(item.name);
+      
+      if (itemObjects) {
+        const { box, label } = itemObjects;
+        
         box.set({
           left: (item.position.x_percent / 100) * fabricCanvas.width!,
           top: (item.position.y_percent / 100) * fabricCanvas.height!,
           angle: item.rotation_degrees,
         });
 
-        const label = objects.find(
-          (obj) => obj.type === "Text" && Math.abs(obj.left! - box.left!) < 10
-        );
-        if (label) {
-          label.set({
-            left: box.left!,
-            top: box.top! - 20,
-          });
-        }
+        label.set({
+          left: box.left!,
+          top: box.top! - 20,
+        });
       }
     });
 
