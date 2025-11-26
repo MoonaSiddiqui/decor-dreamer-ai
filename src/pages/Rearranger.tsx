@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Home, ArrowLeft, RotateCcw, Save, Lightbulb } from "lucide-react";
+import { Home, ArrowLeft, RotateCcw, Save, Lightbulb, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Canvas as FabricCanvas, Image as FabricImage, Rect, Text } from "fabric";
 
@@ -47,6 +47,8 @@ const Rearranger = () => {
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
   const [suggestions, setSuggestions] = useState<PlacementSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [generatedImageUrl, setGeneratedImageUrl] = useState<string>("");
+  const [isGenerating, setIsGenerating] = useState(false);
   const itemObjectsRef = useRef<Map<string, { box: Rect; label: Text }>>(new Map());
 
   useEffect(() => {
@@ -293,6 +295,60 @@ const Rearranger = () => {
     }
   };
 
+  const generateUpdatedImage = async () => {
+    if (!fabricCanvas) {
+      toast.error("Canvas not ready");
+      return;
+    }
+
+    setIsGenerating(true);
+    toast.loading("Generating updated room image with AI...");
+
+    try {
+      // Get current positions of all items
+      const currentPositions = Array.from(itemObjectsRef.current.entries()).map(
+        ([name, { box }]) => {
+          const item = detectedItems.find((i) => i.name === name);
+          return {
+            name,
+            category: item?.category || "furniture",
+            original_position: item?.position,
+            current_position: {
+              x_percent: ((box.left || 0) / fabricCanvas.width!) * 100,
+              y_percent: ((box.top || 0) / fabricCanvas.height!) * 100,
+              width_percent: ((box.width || 0) / fabricCanvas.width!) * 100,
+              height_percent: ((box.height || 0) / fabricCanvas.height!) * 100,
+            },
+            rotation_degrees: box.angle || 0,
+          };
+        }
+      );
+
+      // Call edge function to generate updated image
+      const { data, error } = await supabase.functions.invoke("generate-updated-room", {
+        body: {
+          original_image_url: imageUrl,
+          current_positions: currentPositions,
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.image) {
+        setGeneratedImageUrl(data.image);
+        toast.success("Updated room image generated!");
+      } else {
+        throw new Error("No image returned from AI");
+      }
+    } catch (error) {
+      console.error("Error generating image:", error);
+      toast.error("Failed to generate updated image");
+    } finally {
+      setIsGenerating(false);
+      toast.dismiss();
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background via-secondary/10 to-accent/5 flex items-center justify-center">
@@ -331,7 +387,16 @@ const Rearranger = () => {
                     <RotateCcw className="w-4 h-4 mr-2" />
                     Reset
                   </Button>
-                  <Button variant="default" size="sm" onClick={saveLayout}>
+                  <Button 
+                    variant="default" 
+                    size="sm" 
+                    onClick={generateUpdatedImage}
+                    disabled={isGenerating}
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {isGenerating ? "Generating..." : "Generate Updated Image"}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={saveLayout}>
                     <Save className="w-4 h-4 mr-2" />
                     Save
                   </Button>
@@ -344,6 +409,21 @@ const Rearranger = () => {
                 💡 Drag furniture boxes to rearrange. Rotate using corner handles. Click suggestions on the right to apply AI recommendations.
               </p>
             </Card>
+
+            {/* Generated Image Preview */}
+            {generatedImageUrl && (
+              <Card className="p-6 mt-4">
+                <h3 className="text-xl font-semibold mb-4">AI-Generated Updated Room</h3>
+                <img
+                  src={generatedImageUrl}
+                  alt="AI-generated updated room"
+                  className="w-full rounded-lg border border-border"
+                />
+                <p className="text-sm text-muted-foreground mt-3">
+                  ✨ This is how your room looks with the new furniture arrangement!
+                </p>
+              </Card>
+            )}
           </div>
 
           {/* Suggestions Panel */}

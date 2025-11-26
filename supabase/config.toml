@@ -2,3 +2,6 @@ project_id = "salkddcmrabiaheqrncn"
 
 [functions.analyze-room]
 verify_jwt = true
+
+[functions.generate-updated-room]
+verify_jwt = true
