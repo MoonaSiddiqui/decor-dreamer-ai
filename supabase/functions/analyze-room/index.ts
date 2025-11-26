@@ -150,7 +150,8 @@ The user has set a budget range of PKR ${minBudget} to PKR ${maxBudget}. Follow 
 REQUIRED PIPELINE - Follow ALL steps:
 
 1. IMAGE ANALYSIS
-- Detect ALL existing furniture, fixtures, materials, lighting, flooring, wall colors
+- Detect ALL existing furniture (including tables, chairs, sofas, beds, etc.), fixtures, materials, lighting, flooring, wall colors
+- Detect ALL decor items (including vases, artwork, plants, cushions, rugs, etc.)
 - For EACH furniture item, estimate its position in the room (approximate x, y coordinates as percentages from top-left, e.g., 20%, 30%)
 - Estimate furniture dimensions relative to room (width and height as percentage of room, e.g., 15%, 10%)
 - Detect furniture orientation/rotation (facing direction)
@@ -160,8 +161,9 @@ REQUIRED PIPELINE - Follow ALL steps:
 - Output detected items with confidence scores (0-1)
 
 2. GENERATE COMPLETE BILL OF MATERIALS (BOM)
+IMPORTANT: Include ALL furniture types (tables, chairs, sofas, beds, storage units, etc.) and ALL decor items (vases, artwork, plants, cushions, rugs, wall hangings, etc.)
 For EACH recommended item provide:
-- Name (specific, e.g., "3-seater fabric sofa")
+- Name (specific, e.g., "3-seater fabric sofa", "Coffee table - glass top", "Decorative ceramic vase")
 - Quantity
 - Dimensions/size (e.g., "200cm x 90cm x 80cm")
 - Material & finish (e.g., "fabric upholstery, wooden legs")

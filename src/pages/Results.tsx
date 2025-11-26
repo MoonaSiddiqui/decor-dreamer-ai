@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Download, Share2, AlertCircle, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Share2, AlertCircle, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { BOMTable } from "@/components/results/BOMTable";
 import { CostBreakdown } from "@/components/results/CostBreakdown";
@@ -110,10 +110,6 @@ const Results = () => {
     fetchResults();
   }, [id]);
 
-  const handleDownload = () => {
-    toast.success("Generating PDF report...");
-  };
-
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
     toast.success("Link copied to clipboard!");
@@ -165,10 +161,6 @@ const Results = () => {
             <Button variant="outline" onClick={handleShare}>
               <Share2 className="mr-2 h-4 w-4" />
               Share
-            </Button>
-            <Button onClick={handleDownload}>
-              <Download className="mr-2 h-4 w-4" />
-              Download Report
             </Button>
           </div>
         </div>
