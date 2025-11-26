@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Download, Share2, AlertCircle } from "lucide-react";
+import { ArrowLeft, Download, Share2, AlertCircle, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { BOMTable } from "@/components/results/BOMTable";
 import { CostBreakdown } from "@/components/results/CostBreakdown";
@@ -32,6 +32,8 @@ interface Analysis {
     recommended_colors?: Array<{ name: string; hex: string; purpose: string }>;
   };
   budget_recommendations: {
+    within_budget_items?: Array<any>;
+    exceeded_budget_items?: Array<any>;
     bom?: Array<any>;
     cost_breakdown?: any;
     plans?: any;
@@ -245,8 +247,37 @@ const Results = () => {
           </Card>
         )}
 
+        {/* Within Budget Items */}
+        {analysis.budget_recommendations.within_budget_items && 
+         analysis.budget_recommendations.within_budget_items.length > 0 && (
+          <div className="mb-8">
+            <BOMTable items={analysis.budget_recommendations.within_budget_items} />
+          </div>
+        )}
+
+        {/* Exceeded Budget Items - shown separately */}
+        {analysis.budget_recommendations.exceeded_budget_items && 
+         analysis.budget_recommendations.exceeded_budget_items.length > 0 && (
+          <Card className="mb-8 border-amber-200 dark:border-amber-800">
+            <CardHeader className="bg-amber-50 dark:bg-amber-950/20">
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+                Over-Budget Suggestions (Optional Upgrades)
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-2">
+                These items exceed your budget but could be considered as future upgrades or optional improvements.
+              </p>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <BOMTable items={analysis.budget_recommendations.exceeded_budget_items} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Fallback for old data structure */}
         {analysis.budget_recommendations.bom && 
-         analysis.budget_recommendations.bom.length > 0 && (
+         analysis.budget_recommendations.bom.length > 0 &&
+         !analysis.budget_recommendations.within_budget_items && (
           <div className="mb-8">
             <BOMTable items={analysis.budget_recommendations.bom} />
           </div>
