@@ -30,6 +30,15 @@ export const CostBreakdown = ({ breakdown }: { breakdown: CostBreakdown }) => {
     return (amount / breakdown.grand_total_pkr) * 100;
   };
 
+  // Safely access nested objects with defaults
+  const labor = breakdown.labor || { labor_subtotal_pkr: 0 };
+  const otherCosts = breakdown.other_costs || { 
+    tools_supplies_pkr: 0, 
+    waste_materials_pkr: 0, 
+    contingency_pkr: 0 
+  };
+  const categories = breakdown.categories || {};
+
   return (
     <Card>
       <CardHeader>
@@ -40,7 +49,7 @@ export const CostBreakdown = ({ breakdown }: { breakdown: CostBreakdown }) => {
         <div>
           <h3 className="font-semibold mb-3">Materials by Category</h3>
           <div className="space-y-3">
-            {Object.entries(breakdown.categories).map(([category, amount]) => (
+            {Object.entries(categories).map(([category, amount]) => (
               amount > 0 && (
                 <div key={category}>
                   <div className="flex justify-between text-sm mb-1">
@@ -58,27 +67,27 @@ export const CostBreakdown = ({ breakdown }: { breakdown: CostBreakdown }) => {
         <div>
           <h3 className="font-semibold mb-3">Labor & Installation</h3>
           <div className="space-y-2 text-sm">
-            {breakdown.labor.painting_total_pkr && breakdown.labor.painting_total_pkr > 0 && (
+            {labor.painting_total_pkr && labor.painting_total_pkr > 0 && (
               <div className="flex justify-between">
                 <span>Painting</span>
-                <span>{formatCurrency(breakdown.labor.painting_total_pkr)}</span>
+                <span>{formatCurrency(labor.painting_total_pkr)}</span>
               </div>
             )}
-            {breakdown.labor.electrical_total_pkr && breakdown.labor.electrical_total_pkr > 0 && (
+            {labor.electrical_total_pkr && labor.electrical_total_pkr > 0 && (
               <div className="flex justify-between">
                 <span>Electrical Work</span>
-                <span>{formatCurrency(breakdown.labor.electrical_total_pkr)}</span>
+                <span>{formatCurrency(labor.electrical_total_pkr)}</span>
               </div>
             )}
-            {breakdown.labor.furniture_assembly_total_pkr && breakdown.labor.furniture_assembly_total_pkr > 0 && (
+            {labor.furniture_assembly_total_pkr && labor.furniture_assembly_total_pkr > 0 && (
               <div className="flex justify-between">
                 <span>Furniture Assembly</span>
-                <span>{formatCurrency(breakdown.labor.furniture_assembly_total_pkr)}</span>
+                <span>{formatCurrency(labor.furniture_assembly_total_pkr)}</span>
               </div>
             )}
             <div className="flex justify-between font-semibold pt-2 border-t">
               <span>Total Labor</span>
-              <span>{formatCurrency(breakdown.labor_total_pkr)}</span>
+              <span>{formatCurrency(breakdown.labor_total_pkr || 0)}</span>
             </div>
           </div>
         </div>
@@ -89,15 +98,15 @@ export const CostBreakdown = ({ breakdown }: { breakdown: CostBreakdown }) => {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span>Tools & Supplies</span>
-              <span>{formatCurrency(breakdown.other_costs.tools_supplies_pkr)}</span>
+              <span>{formatCurrency(otherCosts.tools_supplies_pkr)}</span>
             </div>
             <div className="flex justify-between">
               <span>Waste Materials</span>
-              <span>{formatCurrency(breakdown.other_costs.waste_materials_pkr)}</span>
+              <span>{formatCurrency(otherCosts.waste_materials_pkr)}</span>
             </div>
             <div className="flex justify-between">
               <span>Contingency (10%)</span>
-              <span>{formatCurrency(breakdown.other_costs.contingency_pkr)}</span>
+              <span>{formatCurrency(otherCosts.contingency_pkr)}</span>
             </div>
           </div>
         </div>
