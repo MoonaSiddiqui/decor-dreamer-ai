@@ -36,22 +36,9 @@ const Landing = () => {
           <Home className="w-8 h-8 text-primary" />
           <span className="text-2xl font-bold text-foreground">HomeGenius AI</span>
         </div>
-        <div className="flex gap-3">
-          {isAuthenticated ? (
-            <Button onClick={() => navigate("/dashboard")} variant="default">
-              Dashboard
-            </Button>
-          ) : (
-            <>
-              <Button onClick={() => navigate("/auth")} variant="ghost">
-                Sign In
-              </Button>
-              <Button onClick={() => navigate("/auth")} variant="default">
-                Get Started
-              </Button>
-            </>
-          )}
-        </div>
+        <Button onClick={handleGetStarted} variant="default">
+          {isAuthenticated ? "Go to Dashboard" : "Sign In"}
+        </Button>
       </header>
 
       {/* Hero Section */}
@@ -72,15 +59,14 @@ const Landing = () => {
             color analysis, and budget recommendations tailored for Pakistan.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-            <Button size="lg" onClick={handleGetStarted} className="text-lg px-8">
-              Start Designing
-              <ArrowRight className="ml-2 w-5 h-5" />
-            </Button>
-            <Button size="lg" variant="outline" onClick={() => navigate("/auth")} className="text-lg px-8">
-              View Demo
-            </Button>
-          </div>
+          {!isAuthenticated && (
+            <div className="pt-4">
+              <Button size="lg" onClick={handleGetStarted} className="text-lg px-8">
+                Get Started Free
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -119,24 +105,26 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="bg-gradient-to-r from-primary to-primary/80 rounded-3xl p-12 text-center text-primary-foreground shadow-2xl max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-4">Ready to Transform Your Space?</h2>
-          <p className="text-lg mb-8 opacity-90">
-            Join thousands of homeowners using AI to create their dream interiors
-          </p>
-          <Button 
-            size="lg" 
-            variant="secondary"
-            onClick={handleGetStarted}
-            className="text-lg px-8"
-          >
-            Get Started Free
-            <ArrowRight className="ml-2 w-5 h-5" />
-          </Button>
-        </div>
-      </section>
+      {/* CTA Section - Only show for non-authenticated users */}
+      {!isAuthenticated && (
+        <section className="container mx-auto px-4 py-20">
+          <div className="bg-gradient-to-r from-primary to-primary/80 rounded-3xl p-12 text-center text-primary-foreground shadow-2xl max-w-4xl mx-auto">
+            <h2 className="text-4xl font-bold mb-4">Ready to Transform Your Space?</h2>
+            <p className="text-lg mb-8 opacity-90">
+              Join thousands of homeowners using AI to create their dream interiors
+            </p>
+            <Button 
+              size="lg" 
+              variant="secondary"
+              onClick={handleGetStarted}
+              className="text-lg px-8"
+            >
+              Create Free Account
+              <ArrowRight className="ml-2 w-5 h-5" />
+            </Button>
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="container mx-auto px-4 py-8 border-t border-border">
