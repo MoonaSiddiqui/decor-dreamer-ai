@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Home, Upload as UploadIcon, ArrowLeft, Loader2, Camera } from "lucide-react";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
-import { useRef } from "react";
+import { CameraCapture } from "@/components/CameraCapture";
 
 const Upload = () => {
   const navigate = useNavigate();
@@ -47,8 +47,8 @@ const Upload = () => {
   const [maxBudget, setMaxBudget] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -93,7 +93,23 @@ const Upload = () => {
       toast.error("Maximum 5 images allowed");
       return;
     }
-    cameraInputRef.current?.click();
+    setCameraOpen(true);
+  };
+
+  const handleCameraCapture = (file: File) => {
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Photo is too large. Max size is 10MB");
+      return;
+    }
+    
+    const totalFiles = selectedFiles.length + 1;
+    if (totalFiles > 5) {
+      toast.error("Maximum 5 images allowed");
+      return;
+    }
+    
+    setSelectedFiles([...selectedFiles, file]);
+    setPreviewUrls([...previewUrls, URL.createObjectURL(file)]);
   };
 
   const handleUploadClick = () => {
@@ -385,20 +401,12 @@ const Upload = () => {
 
               <div className="space-y-4">
                 <Label>Room Photos (up to 5)</Label>
-                {/* Hidden file inputs - must be outside conditional rendering */}
+                {/* Hidden file input */}
                 <Input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
                   multiple
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
                   onChange={handleFileChange}
                   className="hidden"
                 />
@@ -501,6 +509,12 @@ const Upload = () => {
           </CardContent>
         </Card>
       </div>
+      
+      <CameraCapture
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={handleCameraCapture}
+      />
     </div>
   );
 };
