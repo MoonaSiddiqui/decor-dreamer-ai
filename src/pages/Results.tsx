@@ -155,9 +155,6 @@ const Results = () => {
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate(`/rearranger/${id}`)}>
-              🪑 Virtual Rearranger
-            </Button>
             <Button variant="outline" onClick={handleShare}>
               <Share2 className="mr-2 h-4 w-4" />
               Share
