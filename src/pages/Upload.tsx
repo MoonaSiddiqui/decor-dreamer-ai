@@ -394,7 +394,7 @@ const Upload = () => {
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <Input
+                <input
                   ref={cameraInputRef}
                   type="file"
                   accept="image/*"
