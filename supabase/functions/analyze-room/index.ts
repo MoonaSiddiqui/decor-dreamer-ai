@@ -37,12 +37,12 @@ serve(async (req) => {
     // Cultural style descriptions
     const culturalStyles = {
       pakistani_modern: "modern Pakistani aesthetic with clean lines, local textiles, and contemporary Pakistani furniture",
-      traditional_sindhi: "traditional Sindhi aesthetic with ajrak patterns, mirror work, and vibrant regional colors",
-      mughal_islamic: "Mughal/Indo-Islamic design with jharokha-inspired elements, intricate patterns, and royal aesthetics",
+      italy: "Italian luxury design with premium craftsmanship, marble accents, ornate details, and rich materials like leather and velvet",
+      france: "French elegant design with classical beauty, Louis XVI inspired furniture, soft pastels, gilded accents, and romantic aesthetics",
       minimalist_pakistani: "minimalist Pakistani style with subtle local touches and clean, functional design",
       desi_luxury: "luxurious Desi style with rich fabrics, ornate details, and premium Pakistani materials",
-      punjabi_heritage: "Punjabi heritage design with traditional phulkari motifs, warm colors, and cultural elements",
-      balochi_textile: "Balochi textile-inspired design with geometric patterns, earthy tones, and tribal artistry",
+      japan: "Japanese minimalist design with clean lines, natural materials, zen aesthetics, tatami-inspired elements, and calm neutral tones",
+      scandinavia: "Scandinavian design with simplicity, comfort, light woods, cozy textiles, functional furniture, and hygge-inspired warmth",
       western: "Western/contemporary international style with modern furniture, neutral palettes, and minimalist design"
     };
 
