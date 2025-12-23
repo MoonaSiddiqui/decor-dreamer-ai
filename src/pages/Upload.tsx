@@ -36,12 +36,12 @@ const Upload = () => {
 
   const designStyles = [
     { value: "pakistani_modern", label: "🏙️ Pakistani Modern" },
-    { value: "traditional_sindhi", label: "🎨 Traditional Sindhi" },
-    { value: "mughal_islamic", label: "🕌 Mughal/Indo-Islamic" },
+    { value: "italy", label: "🇮🇹 Italy (Luxury & Craftsmanship)" },
+    { value: "france", label: "🇫🇷 France (Elegance & Classical Beauty)" },
     { value: "minimalist_pakistani", label: "✨ Minimalist Pakistani" },
     { value: "desi_luxury", label: "💎 Desi Luxury" },
-    { value: "punjabi_heritage", label: "🌾 Punjabi Heritage" },
-    { value: "balochi_textile", label: "🧵 Balochi Textile" },
+    { value: "japan", label: "🇯🇵 Japan (Minimalism & Calm)" },
+    { value: "scandinavia", label: "🇸🇪 Scandinavia (Simplicity & Comfort)" },
   ];
   const [minBudget, setMinBudget] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
