@@ -39,7 +39,7 @@ serve(async (req) => {
     const culturalStyles = {
       pakistani_modern: "modern Pakistani aesthetic with clean lines, local textiles, and contemporary Pakistani furniture",
       italy: "Italian design with premium bold elegance, marble accents, warm neutrals, refined craftsmanship, and sophisticated materials",
-      france: "French design with elegant classic aesthetic, soft tones, refined details, tasteful sophistication without excessive ornamentation",
+      france: "French design with luxurious elegance, opulent chandeliers, ornate moldings, gilded accents, rich velvet fabrics, marble surfaces, classic Parisian grandeur, sophisticated color palette of ivory, gold, and soft pastels, antique-inspired furniture with refined craftsmanship",
       minimalist_pakistani: "minimalist Pakistani style with subtle local touches and clean, functional design",
       desi_luxury: "luxurious Desi style with rich fabrics, ornate details, and premium Pakistani materials",
       japan: "Japanese design with minimal aesthetic, natural materials like wood and bamboo, calm and balanced atmosphere, functional simplicity",
