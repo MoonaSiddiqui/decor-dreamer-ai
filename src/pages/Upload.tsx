@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Home, Upload as UploadIcon, ArrowLeft, Loader2, Camera } from "lucide-react";
+import { Home, Upload as UploadIcon, ArrowLeft, Loader2, Camera, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
 import { CameraCapture } from "@/components/CameraCapture";
@@ -47,6 +47,7 @@ const Upload = () => {
   const [maxBudget, setMaxBudget] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [imageRotations, setImageRotations] = useState<number[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,9 +82,11 @@ const Upload = () => {
         const filesToAdd = validFiles.slice(0, remainingSlots);
         setSelectedFiles([...selectedFiles, ...filesToAdd]);
         setPreviewUrls([...previewUrls, ...filesToAdd.map(f => URL.createObjectURL(f))]);
+        setImageRotations([...imageRotations, ...filesToAdd.map(() => 0)]);
       } else {
         setSelectedFiles([...selectedFiles, ...validFiles]);
         setPreviewUrls([...previewUrls, ...validFiles.map(f => URL.createObjectURL(f))]);
+        setImageRotations([...imageRotations, ...validFiles.map(() => 0)]);
       }
     }
   };
@@ -110,6 +113,7 @@ const Upload = () => {
     
     setSelectedFiles([...selectedFiles, file]);
     setPreviewUrls([...previewUrls, URL.createObjectURL(file)]);
+    setImageRotations([...imageRotations, 0]);
   };
 
   const handleUploadClick = () => {
@@ -118,6 +122,14 @@ const Upload = () => {
       return;
     }
     fileInputRef.current?.click();
+  };
+
+  const handleRotateImage = (index: number) => {
+    setImageRotations(prev => {
+      const newRotations = [...prev];
+      newRotations[index] = (newRotations[index] + 90) % 360;
+      return newRotations;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -415,11 +427,18 @@ const Upload = () => {
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         {previewUrls.map((url, index) => (
-                          <div key={index} className="relative">
+                          <div key={index} className="relative group">
+                            <div
+                              className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background"
+                              onClick={() => handleRotateImage(index)}
+                            >
+                              <RotateCw className="w-4 h-4 text-foreground" />
+                            </div>
                             <img
                               src={url}
                               alt={`Preview ${index + 1}`}
-                              className="h-32 w-full object-cover rounded-lg shadow-md"
+                              className="h-32 w-full object-cover rounded-lg shadow-md transition-transform duration-300"
+                              style={{ transform: `rotate(${imageRotations[index] || 0}deg)` }}
                             />
                           </div>
                         ))}
@@ -451,6 +470,7 @@ const Upload = () => {
                           onClick={() => {
                             setSelectedFiles([]);
                             setPreviewUrls([]);
+                            setImageRotations([]);
                           }}
                         >
                           Clear All
