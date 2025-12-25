@@ -34,15 +34,16 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabaseClient = createClient(supabaseUrl, supabaseKey);
 
-    // Cultural style descriptions
+    // Cultural style descriptions - refined for practical, realistic design
+    // Design rules: Preserve core style identity, adapt to mood, adjust for room type, ensure practicality and realism
     const culturalStyles = {
       pakistani_modern: "modern Pakistani aesthetic with clean lines, local textiles, and contemporary Pakistani furniture",
-      italy: "Italian luxury design with premium craftsmanship, marble accents, ornate details, and rich materials like leather and velvet",
-      france: "French elegant design with classical beauty, Louis XVI inspired furniture, soft pastels, gilded accents, and romantic aesthetics",
+      italy: "Italian design with premium bold elegance, marble accents, warm neutrals, refined craftsmanship, and sophisticated materials",
+      france: "French design with elegant classic aesthetic, soft tones, refined details, tasteful sophistication without excessive ornamentation",
       minimalist_pakistani: "minimalist Pakistani style with subtle local touches and clean, functional design",
       desi_luxury: "luxurious Desi style with rich fabrics, ornate details, and premium Pakistani materials",
-      japan: "Japanese minimalist design with clean lines, natural materials, zen aesthetics, tatami-inspired elements, and calm neutral tones",
-      scandinavia: "Scandinavian design with simplicity, comfort, light woods, cozy textiles, functional furniture, and hygge-inspired warmth",
+      japan: "Japanese design with minimal aesthetic, natural materials like wood and bamboo, calm and balanced atmosphere, functional simplicity",
+      scandinavia: "Scandinavian design with simple functional approach, light colors, cozy minimalism, natural textures, and practical comfort",
       western: "Western/contemporary international style with modern furniture, neutral palettes, and minimalist design"
     };
 
@@ -588,20 +589,27 @@ Return JSON with this EXACT structure:
               content: [
                 {
                   type: "text",
-                  text: `Transform this ${roomType} with ${selectedCulturalStyle} interior design improvements. 
-                  
-CRITICAL: Maintain the EXACT room dimensions, layout, and spatial constraints visible in the original image.
+                  text: `Transform this ${roomType} with ${selectedCulturalStyle} interior design.
+
+STYLE APPLICATION RULES:
+- Preserve the core identity of the selected style (${culturalStyle})
+- Adapt colors, lighting, furniture, and layout to match the mood: ${emotionMood || "balanced"}
+- Adjust functionality and layout according to the room type: ${roomType}
+- Ensure practicality, comfort, and realism - avoid over-designed or overly fancy results
+
+CRITICAL CONSTRAINTS:
+- Maintain the EXACT room dimensions, layout, and spatial constraints
 - Keep the same room size and proportions
 - Maintain existing architectural elements (windows, doors, ceiling height)
 - Preserve the floor area and wall dimensions
 - Keep furniture placement realistic for the available space
 
-Apply improvements:
-- Better lighting suitable for the space
-- Culturally appropriate furniture scaled correctly to the room
-- Improved color palette with ${selectedCulturalStyle} elements
-- Stylish decor that fits the room dimensions
-- Professional interior design that respects the actual space available`,
+Apply practical improvements:
+- Appropriate lighting suitable for the space and mood
+- Furniture scaled correctly to the room, matching the style
+- Color palette that reflects ${selectedCulturalStyle} without being excessive
+- Tasteful decor that fits the room dimensions and purpose
+- Professional interior design that is realistic and livable`,
                 },
                 {
                   type: "image_url",
