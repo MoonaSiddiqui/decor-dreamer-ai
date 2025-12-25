@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Home, Upload as UploadIcon, ArrowLeft, Loader2, Camera, RotateCw } from "lucide-react";
+import { Home, Upload as UploadIcon, ArrowLeft, Loader2, Camera, RotateCw, Sparkles, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
 import { CameraCapture } from "@/components/CameraCapture";
@@ -143,7 +143,6 @@ const Upload = () => {
     setLoading(true);
 
     try {
-      // Create project
       const finalStyle = isCustomStyle && customStyle ? customStyle : culturalStyle;
       
       const { data: project, error: projectError } = await supabase
@@ -160,7 +159,6 @@ const Upload = () => {
 
       if (projectError) throw projectError;
 
-      // Upload all images
       const uploadedUrls: string[] = [];
       
       for (let i = 0; i < selectedFiles.length; i++) {
@@ -174,14 +172,12 @@ const Upload = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get public URL
         const { data: { publicUrl } } = supabase.storage
           .from("room-images")
           .getPublicUrl(filePath);
 
         uploadedUrls.push(publicUrl);
 
-        // Save image reference
         await supabase.from("project_images").insert({
           project_id: project.id,
           image_url: publicUrl,
@@ -189,14 +185,13 @@ const Upload = () => {
         });
       }
 
-      // Call AI analysis edge function with first image (primary view)
       const { data: analysisData, error: analysisError } = await supabase.functions.invoke(
         "analyze-room",
         {
           body: {
             projectId: project.id,
-            imageUrl: uploadedUrls[0], // Primary image for analysis
-            imageUrls: uploadedUrls, // All images for context
+            imageUrl: uploadedUrls[0],
+            imageUrls: uploadedUrls,
             roomType,
             culturalStyle: finalStyle,
             roomSize,
@@ -208,7 +203,6 @@ const Upload = () => {
       );
 
       if (analysisError) {
-        // Handle specific error types
         if (analysisError.message?.includes("402")) {
           toast.error("Out of AI credits. Please add credits in Settings → Workspace → Usage to continue.");
           throw new Error("Payment required");
@@ -221,7 +215,6 @@ const Upload = () => {
     } catch (error: any) {
       console.error("Upload error:", error);
       
-      // Check if it's a payment/credits error
       if (error.message?.includes("402") || error.message?.includes("Payment required") || error.message?.includes("Not enough credits")) {
         toast.error("Out of AI credits. Please add credits in Settings → Workspace → Usage to continue.", {
           duration: 8000,
@@ -235,185 +228,198 @@ const Upload = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/10 to-accent/5">
-      <header className="border-b border-border bg-card/50 backdrop-blur-sm">
+    <div className="min-h-screen gradient-hero">
+      {/* Decorative elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-40 right-20 w-72 h-72 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '-2s' }} />
+        <div className="absolute bottom-40 left-20 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float" />
+      </div>
+
+      <header className="relative z-10 border-b border-border/50 glass sticky top-0">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/dashboard")}>
-            <Home className="w-6 h-6 text-primary" />
-            <span className="text-xl font-bold text-foreground">DesignMind AI</span>
+          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => navigate("/dashboard")}>
+            <div className="w-10 h-10 rounded-xl gradient-accent flex items-center justify-center shadow-glow group-hover:scale-105 transition-transform">
+              <Home className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <span className="text-xl font-bold text-foreground tracking-tight">DesignMind AI</span>
           </div>
-          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" onClick={() => navigate("/dashboard")} className="hover:bg-muted">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Dashboard
           </Button>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-12 max-w-3xl">
-        <Card className="shadow-xl">
-          <CardHeader>
-            <CardTitle className="text-3xl">Upload Your Room</CardTitle>
-            <CardDescription className="text-base">
-              Upload a photo and let our AI analyze your space
-            </CardDescription>
+      <div className="relative z-10 container mx-auto px-4 py-12 max-w-3xl">
+        <Card className="shadow-card border-border/50 overflow-hidden animate-fade-in-up">
+          <div className="h-1 gradient-accent" />
+          <CardHeader className="pb-6">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl gradient-accent flex items-center justify-center shadow-glow">
+                <Sparkles className="w-7 h-7 text-primary-foreground" />
+              </div>
+              <div>
+                <CardTitle className="text-3xl">Upload Your Room</CardTitle>
+                <CardDescription className="text-base mt-1">
+                  Upload a photo and let our AI analyze your space
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-8">
               <div className="space-y-2">
-                <Label htmlFor="projectName">Project Name</Label>
+                <Label htmlFor="projectName" className="text-sm font-medium">Project Name</Label>
                 <Input
                   id="projectName"
                   placeholder="e.g., Living Room Makeover"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   required
+                  className="h-12"
                 />
               </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="roomType">Room Type</Label>
-              <Select value={roomType} onValueChange={setRoomType} required>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select room type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="living_room">🛋️ Living Room</SelectItem>
-                  <SelectItem value="bedroom">🛏️ Bedroom</SelectItem>
-                  <SelectItem value="kitchen">🍳 Kitchen</SelectItem>
-                  <SelectItem value="bathroom">🚿 Bathroom</SelectItem>
-                  <SelectItem value="dining_room">🍽️ Dining Room</SelectItem>
-                  <SelectItem value="office">💼 Office</SelectItem>
-                  <SelectItem value="commercial">🏢 Commercial Space</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-3">
-              <Label>Room Size</Label>
-              <div className="flex gap-3">
-                <Button
-                  type="button"
-                  variant={roomSize === "small" ? "default" : "outline"}
-                  onClick={() => setRoomSize("small")}
-                  className="flex-1"
-                >
-                  Small (≤100 sq ft)
-                </Button>
-                <Button
-                  type="button"
-                  variant={roomSize === "medium" ? "default" : "outline"}
-                  onClick={() => setRoomSize("medium")}
-                  className="flex-1"
-                >
-                  Medium (100-200 sq ft)
-                </Button>
-                <Button
-                  type="button"
-                  variant={roomSize === "large" ? "default" : "outline"}
-                  onClick={() => setRoomSize("large")}
-                  className="flex-1"
-                >
-                  Large (&gt;200 sq ft)
-                </Button>
+              <div className="space-y-2">
+                <Label htmlFor="roomType" className="text-sm font-medium">Room Type</Label>
+                <Select value={roomType} onValueChange={setRoomType} required>
+                  <SelectTrigger className="h-12">
+                    <SelectValue placeholder="Select room type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="living_room">🛋️ Living Room</SelectItem>
+                    <SelectItem value="bedroom">🛏️ Bedroom</SelectItem>
+                    <SelectItem value="kitchen">🍳 Kitchen</SelectItem>
+                    <SelectItem value="bathroom">🚿 Bathroom</SelectItem>
+                    <SelectItem value="dining_room">🍽️ Dining Room</SelectItem>
+                    <SelectItem value="office">💼 Office</SelectItem>
+                    <SelectItem value="commercial">🏢 Commercial Space</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              {!roomSize && (
-                <p className="text-sm text-muted-foreground">
-                  Please select room size for accurate design recommendations
-                </p>
-              )}
-            </div>
 
-            <div className="space-y-3">
-              <Label>Mood & Ambiance</Label>
-              <p className="text-sm text-muted-foreground">
-                Select the emotional tone you want for your space
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {moodOptions.map((mood) => (
-                  <Button
-                    key={mood.value}
-                    type="button"
-                    variant={emotionMood === mood.value ? "default" : "outline"}
-                    onClick={() => setEmotionMood(mood.value)}
-                    className="h-auto py-3 px-3 flex flex-col items-center gap-1"
-                  >
-                    <span className="text-lg">{mood.label}</span>
-                    <span className="text-xs opacity-80">{mood.description}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Label>Design Style</Label>
-              <div className="flex flex-wrap gap-2">
-                {designStyles.map((style) => (
-                  <Button
-                    key={style.value}
-                    type="button"
-                    variant={!isCustomStyle && culturalStyle === style.value ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      setCulturalStyle(style.value);
-                      setIsCustomStyle(false);
-                    }}
-                    className="h-auto py-2 px-4"
-                  >
-                    {style.label}
-                  </Button>
-                ))}
-              </div>
-              
-              <div className="space-y-2 mt-4">
-                <Label htmlFor="customStyle">Or Enter Your Own Style</Label>
-                <Input
-                  id="customStyle"
-                  type="text"
-                  placeholder="e.g., Contemporary Bohemian, Industrial Chic..."
-                  value={customStyle}
-                  onChange={(e) => {
-                    setCustomStyle(e.target.value);
-                    if (e.target.value) {
-                      setIsCustomStyle(true);
-                    } else {
-                      setIsCustomStyle(false);
-                    }
-                  }}
-                />
-                {isCustomStyle && customStyle && (
+              <div className="space-y-4">
+                <Label className="text-sm font-medium">Room Size</Label>
+                <div className="flex gap-3">
+                  {[
+                    { value: "small", label: "Small", desc: "≤100 sq ft" },
+                    { value: "medium", label: "Medium", desc: "100-200 sq ft" },
+                    { value: "large", label: "Large", desc: ">200 sq ft" },
+                  ].map((size) => (
+                    <Button
+                      key={size.value}
+                      type="button"
+                      variant={roomSize === size.value ? "default" : "outline"}
+                      onClick={() => setRoomSize(size.value)}
+                      className={`flex-1 h-auto py-3 flex flex-col gap-0.5 ${roomSize === size.value ? 'shadow-soft' : ''}`}
+                    >
+                      <span className="font-medium">{size.label}</span>
+                      <span className="text-xs opacity-75">{size.desc}</span>
+                    </Button>
+                  ))}
+                </div>
+                {!roomSize && (
                   <p className="text-sm text-muted-foreground">
-                    Using custom style: <span className="font-semibold">{customStyle}</span>
+                    Select room size for accurate recommendations
                   </p>
                 )}
               </div>
-            </div>
+
+              <div className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium">Mood & Ambiance</Label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Select the emotional tone you want for your space
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {moodOptions.map((mood) => (
+                    <Button
+                      key={mood.value}
+                      type="button"
+                      variant={emotionMood === mood.value ? "default" : "outline"}
+                      onClick={() => setEmotionMood(mood.value)}
+                      className={`h-auto py-3 px-3 flex flex-col items-center gap-1 ${emotionMood === mood.value ? 'shadow-soft' : ''}`}
+                    >
+                      <span className="text-base">{mood.label}</span>
+                      <span className="text-xs opacity-75">{mood.description}</span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <Label className="text-sm font-medium">Design Style</Label>
+                <div className="flex flex-wrap gap-2">
+                  {designStyles.map((style) => (
+                    <Button
+                      key={style.value}
+                      type="button"
+                      variant={!isCustomStyle && culturalStyle === style.value ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => {
+                        setCulturalStyle(style.value);
+                        setIsCustomStyle(false);
+                      }}
+                      className={`h-auto py-2.5 px-4 ${!isCustomStyle && culturalStyle === style.value ? 'shadow-soft' : ''}`}
+                    >
+                      {style.label}
+                    </Button>
+                  ))}
+                </div>
+                
+                <div className="space-y-2 pt-2">
+                  <Label htmlFor="customStyle" className="text-sm text-muted-foreground">Or enter your own style</Label>
+                  <Input
+                    id="customStyle"
+                    type="text"
+                    placeholder="e.g., Contemporary Bohemian, Industrial Chic..."
+                    value={customStyle}
+                    onChange={(e) => {
+                      setCustomStyle(e.target.value);
+                      if (e.target.value) {
+                        setIsCustomStyle(true);
+                      } else {
+                        setIsCustomStyle(false);
+                      }
+                    }}
+                    className="h-12"
+                  />
+                  {isCustomStyle && customStyle && (
+                    <p className="text-sm text-accent">
+                      Using custom style: <span className="font-semibold">{customStyle}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="minBudget">Min Budget (PKR)</Label>
+                  <Label htmlFor="minBudget" className="text-sm font-medium">Min Budget (PKR)</Label>
                   <Input
                     id="minBudget"
                     type="number"
                     placeholder="50,000"
                     value={minBudget}
                     onChange={(e) => setMinBudget(e.target.value)}
+                    className="h-12"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="maxBudget">Max Budget (PKR)</Label>
+                  <Label htmlFor="maxBudget" className="text-sm font-medium">Max Budget (PKR)</Label>
                   <Input
                     id="maxBudget"
                     type="number"
                     placeholder="200,000"
                     value={maxBudget}
                     onChange={(e) => setMaxBudget(e.target.value)}
+                    className="h-12"
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
-                <Label>Room Photos (up to 5)</Label>
-                {/* Hidden file input */}
+                <Label className="text-sm font-medium">Room Photos (up to 5)</Label>
                 <Input
                   ref={fileInputRef}
                   type="file"
@@ -422,14 +428,14 @@ const Upload = () => {
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
+                <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary/50 transition-all duration-300 bg-muted/20">
                   {previewUrls.length > 0 ? (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         {previewUrls.map((url, index) => (
-                          <div key={index} className="relative group">
+                          <div key={index} className="relative group rounded-xl overflow-hidden shadow-soft">
                             <div
-                              className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background"
+                              className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-background/90 backdrop-blur-sm flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-background shadow-soft"
                               onClick={() => handleRotateImage(index)}
                             >
                               <RotateCw className="w-4 h-4 text-foreground" />
@@ -437,19 +443,20 @@ const Upload = () => {
                             <img
                               src={url}
                               alt={`Preview ${index + 1}`}
-                              className="h-32 w-full object-cover rounded-lg shadow-md transition-transform duration-300"
+                              className="h-36 w-full object-cover transition-transform duration-300"
                               style={{ transform: `rotate(${imageRotations[index] || 0}deg)` }}
                             />
                           </div>
                         ))}
                       </div>
-                      <div className="flex gap-3 justify-center">
+                      <div className="flex gap-3 justify-center flex-wrap">
                         {selectedFiles.length < 5 && (
                           <>
                             <Button
                               type="button"
                               variant="outline"
                               onClick={handleCameraClick}
+                              className="shadow-soft"
                             >
                               <Camera className="w-4 h-4 mr-2" />
                               Take Photo
@@ -458,6 +465,7 @@ const Upload = () => {
                               type="button"
                               variant="outline"
                               onClick={handleUploadClick}
+                              className="shadow-soft"
                             >
                               <UploadIcon className="w-4 h-4 mr-2" />
                               Add More
@@ -472,22 +480,27 @@ const Upload = () => {
                             setPreviewUrls([]);
                             setImageRotations([]);
                           }}
+                          className="hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50"
                         >
                           Clear All
                         </Button>
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      <UploadIcon className="w-12 h-12 mx-auto text-muted-foreground" />
-                      <div className="text-muted-foreground">
-                        Choose how to add photos
+                    <div className="space-y-6 py-4">
+                      <div className="w-20 h-20 rounded-full bg-muted mx-auto flex items-center justify-center">
+                        <ImageIcon className="w-10 h-10 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <p className="text-foreground font-medium mb-1">Choose how to add photos</p>
+                        <p className="text-sm text-muted-foreground">PNG, JPG, WEBP up to 10MB each</p>
                       </div>
                       <div className="flex gap-3 justify-center flex-wrap">
                         <Button
                           type="button"
                           variant="outline"
                           onClick={handleCameraClick}
+                          className="shadow-soft"
                         >
                           <Camera className="w-5 h-5 mr-2" />
                           Take Photo
@@ -496,12 +509,12 @@ const Upload = () => {
                           type="button"
                           variant="outline"
                           onClick={handleUploadClick}
+                          className="shadow-soft"
                         >
                           <UploadIcon className="w-5 h-5 mr-2" />
                           Upload Files
                         </Button>
                       </div>
-                      <p className="text-xs text-muted-foreground">PNG, JPG, WEBP up to 10MB each (max 5 images)</p>
                     </div>
                   )}
                 </div>
@@ -509,20 +522,19 @@ const Upload = () => {
 
               <Button
                 type="submit"
-                className="w-full"
-                size="lg"
+                className="w-full h-14 text-lg shadow-glow hover:shadow-card transition-all duration-300"
                 disabled={loading || selectedFiles.length === 0}
               >
                 {loading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin" />
                     Analyzing Your Space...
-                  </>
+                  </span>
                 ) : (
-                  <>
-                    <UploadIcon className="w-5 h-5 mr-2" />
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5" />
                     Analyze Room
-                  </>
+                  </span>
                 )}
               </Button>
             </form>
