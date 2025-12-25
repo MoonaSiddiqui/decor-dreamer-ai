@@ -36,12 +36,12 @@ const Upload = () => {
 
   const designStyles = [
     { value: "pakistani_modern", label: "🏙️ Pakistani Modern" },
-    { value: "italy", label: "🇮🇹 Italy (Luxury & Craftsmanship)" },
-    { value: "france", label: "🇫🇷 France (Elegance & Classical Beauty)" },
+    { value: "italy", label: "🇮🇹 Italian" },
+    { value: "france", label: "🇫🇷 French" },
     { value: "minimalist_pakistani", label: "✨ Minimalist Pakistani" },
     { value: "desi_luxury", label: "💎 Desi Luxury" },
-    { value: "japan", label: "🇯🇵 Japan (Minimalism & Calm)" },
-    { value: "scandinavia", label: "🇸🇪 Scandinavia (Simplicity & Comfort)" },
+    { value: "japan", label: "🇯🇵 Japanese" },
+    { value: "scandinavia", label: "🇸🇪 Scandinavian" },
   ];
   const [minBudget, setMinBudget] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
