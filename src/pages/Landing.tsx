@@ -34,7 +34,7 @@ const Landing = () => {
       <header className="container mx-auto px-4 py-6 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Home className="w-8 h-8 text-primary" />
-          <span className="text-2xl font-bold text-foreground">HomeGenius AI</span>
+          <span className="text-2xl font-bold text-foreground">DesignMind AI</span>
         </div>
         <Button onClick={handleGetStarted} variant="default">
           {isAuthenticated ? "Go to Dashboard" : "Sign In"}
@@ -129,7 +129,7 @@ const Landing = () => {
       {/* Footer */}
       <footer className="container mx-auto px-4 py-8 border-t border-border">
         <div className="text-center text-muted-foreground">
-          <p>© 2025 HomeGenius AI. Transform your space with intelligence.</p>
+          <p>© 2025 DesignMind AI. Transform your space with intelligence.</p>
         </div>
       </footer>
     </div>
