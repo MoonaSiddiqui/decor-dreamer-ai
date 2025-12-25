@@ -40,7 +40,7 @@ const Upload = () => {
     { value: "france", label: "French" },
     { value: "minimalist_pakistani", label: "✨ Minimalist Pakistani" },
     { value: "desi_luxury", label: "💎 Desi Luxury" },
-    { value: "japan", label: "🇯🇵 Japanese" },
+    { value: "japan", label: "Japanese" },
     { value: "scandinavia", label: "🇸🇪 Scandinavian" },
   ];
   const [minBudget, setMinBudget] = useState("");
