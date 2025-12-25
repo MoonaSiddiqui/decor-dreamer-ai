@@ -37,7 +37,7 @@ const Upload = () => {
   const designStyles = [
     { value: "pakistani_modern", label: "🏙️ Pakistani Modern" },
     { value: "italy", label: "Italian" },
-    { value: "france", label: "🇫🇷 French" },
+    { value: "france", label: "French" },
     { value: "minimalist_pakistani", label: "✨ Minimalist Pakistani" },
     { value: "desi_luxury", label: "💎 Desi Luxury" },
     { value: "japan", label: "🇯🇵 Japanese" },
