@@ -240,7 +240,7 @@ const Upload = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/dashboard")}>
             <Home className="w-6 h-6 text-primary" />
-            <span className="text-xl font-bold text-foreground">HomeGenius AI</span>
+            <span className="text-xl font-bold text-foreground">DesignMind AI</span>
           </div>
           <Button variant="ghost" onClick={() => navigate("/dashboard")}>
             <ArrowLeft className="w-4 h-4 mr-2" />

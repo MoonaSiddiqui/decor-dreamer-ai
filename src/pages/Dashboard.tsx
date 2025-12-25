@@ -114,7 +114,7 @@ const Dashboard = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
             <Home className="w-6 h-6 text-primary" />
-            <span className="text-xl font-bold text-foreground">HomeGenius AI</span>
+            <span className="text-xl font-bold text-foreground">DesignMind AI</span>
           </div>
           <div className="flex items-center gap-4">
             <span className="text-sm text-muted-foreground hidden sm:inline">
