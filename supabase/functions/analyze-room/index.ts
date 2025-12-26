@@ -560,6 +560,21 @@ Return JSON with this EXACT structure:
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       console.error("AI API error:", aiResponse.status, errorText);
+      
+      // Handle specific error codes
+      if (aiResponse.status === 402) {
+        return new Response(
+          JSON.stringify({ error: "Out of AI credits. Please add credits in Settings → Workspace → Usage to continue." }),
+          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (aiResponse.status === 429) {
+        return new Response(
+          JSON.stringify({ error: "Rate limit exceeded. Please try again in a few moments." }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      
       throw new Error(`AI analysis failed: ${aiResponse.status}`);
     }
 
