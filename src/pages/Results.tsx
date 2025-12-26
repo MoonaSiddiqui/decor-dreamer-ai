@@ -57,6 +57,10 @@ const Results = () => {
   const [afterImage, setAfterImage] = useState<{ image_url: string } | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
     const fetchResults = async () => {
       try {
         const { data: projectData, error: projectError } = await supabase
@@ -66,6 +70,7 @@ const Results = () => {
           .single();
 
         if (projectError) throw projectError;
+        if (cancelled) return;
         setProject(projectData);
 
         const { data: beforeImgs } = await supabase
@@ -74,40 +79,60 @@ const Results = () => {
           .eq("project_id", id)
           .eq("image_type", "before");
 
-        if (beforeImgs) setBeforeImages(beforeImgs);
+        if (!cancelled && beforeImgs) setBeforeImages(beforeImgs);
 
         const { data: afterImg } = await supabase
           .from("project_images")
           .select("*")
           .eq("project_id", id)
           .eq("image_type", "after")
-          .single();
+          .maybeSingle();
 
-        if (afterImg) setAfterImage(afterImg);
+        if (!cancelled && afterImg) setAfterImage(afterImg);
 
-        const { data: analysisData } = await supabase
-          .from("ai_analyses")
-          .select("*")
-          .eq("project_id", id)
-          .single();
+        // Analysis can take a moment to be written; poll briefly before showing "No analysis found"
+        const maxAttempts = 12; // ~24s
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const { data: analysisData, error: analysisError } = await supabase
+            .from("ai_analyses")
+            .select("*")
+            .eq("project_id", id)
+            .maybeSingle();
 
-        if (analysisData) {
-          setAnalysis({
-            design_suggestions: analysisData.design_suggestions as any,
-            color_analysis: analysisData.color_analysis as any,
-            budget_recommendations: analysisData.budget_recommendations as any,
-            heat_map_analysis: analysisData.heat_map_analysis as any,
-          });
+          if (cancelled) return;
+
+          if (analysisData) {
+            setAnalysis({
+              design_suggestions: analysisData.design_suggestions as any,
+              color_analysis: analysisData.color_analysis as any,
+              budget_recommendations: analysisData.budget_recommendations as any,
+              heat_map_analysis: analysisData.heat_map_analysis as any,
+            });
+            break;
+          }
+
+          // If analysis isn't there yet, only keep polling while project is processing
+          const shouldKeepPolling =
+            projectData?.status === "processing" ||
+            (analysisError &&
+              (analysisError as any).code === "PGRST116" /* no rows */);
+
+          if (!shouldKeepPolling) break;
+          await sleep(2000);
         }
       } catch (error: any) {
         toast.error("Failed to load results");
         console.error(error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchResults();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const handleShare = () => {
