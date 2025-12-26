@@ -560,21 +560,36 @@ Return JSON with this EXACT structure:
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       console.error("AI API error:", aiResponse.status, errorText);
-      
-      // Handle specific error codes
+
+      // IMPORTANT: Return 200 with a structured error so the client doesn't surface
+      // the generic "Edge function returned a non-2xx status code" message.
       if (aiResponse.status === 402) {
         return new Response(
-          JSON.stringify({ error: "Out of AI credits. Please add credits in Settings → Workspace → Usage to continue." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: 402,
+              message:
+                "Out of AI credits. Please add credits in Settings → Workspace → Usage to continue.",
+            },
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
+
       if (aiResponse.status === 429) {
         return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again in a few moments." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: 429,
+              message: "Rate limit exceeded. Please try again in a few moments.",
+            },
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
-      
+
       throw new Error(`AI analysis failed: ${aiResponse.status}`);
     }
 

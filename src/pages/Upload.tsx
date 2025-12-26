@@ -203,11 +203,14 @@ const Upload = () => {
       );
 
       if (analysisError) {
-        if (analysisError.message?.includes("402")) {
-          toast.error("Out of AI credits. Please add credits in Settings → Workspace → Usage to continue.");
-          throw new Error("Payment required");
-        }
         throw analysisError;
+      }
+
+      // Edge function may return HTTP 200 with an error payload (e.g., AI credits / rate limits)
+      if ((analysisData as any)?.ok === false) {
+        const msg = (analysisData as any)?.error?.message || "Analysis failed";
+        toast.error(msg, { duration: 8000 });
+        throw new Error(msg);
       }
 
       toast.success("Analysis complete!");
